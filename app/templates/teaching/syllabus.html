@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% block title %}Ύλη · {{ g.name }} · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <div><p class="eyebrow"><a href="/syllabus">Ύλη τμημάτων</a> · {{ g.organization.name }}</p><h1>{{ g.name }}</h1></div>
+  <a class="btn ghost" href="/groups/{{ g.id }}/materials">Υλικό τμήματος</a>
+</div>
+{% if p.total %}
+<div class="card">
+  <div class="row-between tight"><strong>{{ p.done }} από {{ p.total }} ενότητες</strong><strong>{{ p.pct }}%</strong></div>
+  <div class="progress"><span style="width: {{ p.pct }}%"></span></div>
+  {% if p.behind %}<p class="bad" style="margin:4px 0">{{ p.behind | length }} ενότητες έχουν περάσει την ημερομηνία τους.</p>{% endif %}
+</div>
+{% endif %}
+<div class="card">
+  {% for it in p.items %}
+  <div class="syl-item {{ 'done' if it.done }} {{ 'behind' if it in p.behind }}" id="i{{ it.id }}">
+    <span class="syl-check">{{ '✓' if it.done }}</span>
+    <div>
+      <div class="syl-topic">{% if it.week %}<span class="muted">Εβδ. {{ it.week }} · </span>{% endif %}{{ it.topic }}</div>
+      <span class="muted small">{% if it.planned_on %}προβλέπεται {{ it.planned_on | ddmmyyyy }}{% endif %}{% if it.done %}{% if it.planned_on %} · {% endif %}έγινε {{ it.done_on | ddmmyyyy }}{% if it.done_lesson %} (<a href="/lessons/{{ it.done_lesson.id }}">μάθημα</a>){% endif %}{% endif %}</span>
+      {% if it.notes %}<div class="muted small">{{ it.notes }}</div>{% endif %}
+      <details class="bulk"><summary class="small">επεξεργασία</summary>
+        <form method="post" action="/syllabus/{{ it.id }}/edit" class="grid3">
+          <div><label>Ενότητα</label><input name="topic" value="{{ it.topic }}" required></div>
+          <div><label>Εβδομάδα</label><input name="week" value="{{ it.week or '' }}" inputmode="numeric" class="narrow"></div>
+          <div><label>Προβλέπεται</label><input type="date" name="planned_on" value="{{ it.planned_on.isoformat() if it.planned_on else '' }}"></div>
+          <div><label>Σημείωση</label><input name="notes" value="{{ it.notes or '' }}"></div>
+          <div><button type="submit">Αποθήκευση</button></div>
+        </form>
+      </details>
+    </div>
+    <div class="syl-tools">
+      {% if it.done %}
+      <form method="post" action="/syllabus/{{ it.id }}/undo"><button class="ghost" type="submit">αναίρεση</button></form>
+      {% else %}
+      <form method="post" action="/syllabus/{{ it.id }}/done" class="inline-form">
+        <select name="lesson_id" style="max-width:150px"><option value="">σήμερα</option>{% for l in lessons %}<option value="{{ l.id }}">{{ local(l.start_at).strftime('%d/%m') }}{% if l.note and l.note.topic %} · {{ l.note.topic[:24] }}{% endif %}</option>{% endfor %}</select>
+        <button type="submit">έγινε</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/syllabus/{{ it.id }}/up"><button class="ghost" type="submit" title="πάνω">↑</button></form>
+      <form method="post" action="/syllabus/{{ it.id }}/down"><button class="ghost" type="submit" title="κάτω">↓</button></form>
+      <form method="post" action="/syllabus/{{ it.id }}/archive"><button class="ghost" type="submit" title="αφαίρεση">✕</button></form>
+    </div>
+  </div>
+  {% else %}<p class="muted">Δεν έχει οριστεί ύλη ακόμη.</p>{% endfor %}
+</div>
+<div class="card">
+  <h2>Προσθήκη ενοτήτων</h2>
+  <p class="muted">Μία ενότητα ανά γραμμή. Προαιρετικά ο αριθμός εβδομάδας μπροστά και η ημερομηνία στο τέλος, π.χ. «3. Λίστες και tuples | 12/01». Μπορείς και να ζητήσεις από το Claude να τη φτιάξει από το περίγραμμα του μαθήματος.</p>
+  <form method="post" action="/groups/{{ g.id }}/syllabus/add">
+    <textarea name="text" rows="8" placeholder="1. Εισαγωγή στην Python | 08/01&#10;2. Μεταβλητές και τύποι | 15/01&#10;3. Συνθήκες"></textarea>
+    <div class="actions"><button type="submit">Προσθήκη</button></div>
+  </form>
+</div>
+{% endblock %}

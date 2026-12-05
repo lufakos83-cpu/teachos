@@ -1,0 +1,16 @@
+{% macro item(r, label, back='/reminders', late=False) %}
+<div class="rem-row {{ 'late' if late }}">
+  <div class="rem-main">
+    <strong>{{ r.text }}</strong>
+    <span class="muted small">{{ label(r) }}{% if r.repeat != 'none' %} · ↻{% endif %}{% if r.area %} · {{ r.area }}{% endif %}{% if r.created_by == 'claude' %} · από το Claude{% endif %}</span>
+    {% if r.notes %}<span class="small">{{ r.notes }}</span>{% endif %}
+  </div>
+  <div class="rem-acts">
+    <form method="post" action="/reminders/{{ r.id }}/done"><input type="hidden" name="back" value="{{ back }}"><button class="small-btn" type="submit" title="Έγινε">✓ Έγινε</button></form>
+    <form method="post" action="/reminders/{{ r.id }}/snooze"><input type="hidden" name="back" value="{{ back }}">
+      <select name="how" onchange="this.form.submit()" class="small-sel" title="Αναβολή">
+        <option value="">Αναβολή</option><option value="60">σε 1 ώρα</option><option value="180">σε 3 ώρες</option><option value="tomorrow">αύριο 9:00</option>
+      </select></form>
+  </div>
+</div>
+{% endmacro %}

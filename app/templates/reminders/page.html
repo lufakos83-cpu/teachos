@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% from "reminders/_item.html" import item %}
+{% block title %}Υπενθυμίσεις · TeachOS{% endblock %}
+{% block page %}
+<h1>Υπενθυμίσεις</h1>
+<div class="two-col">
+<div>
+  {% if b.overdue %}<div class="card attention"><h2 class="ch">{{ icon('alert') }} Πέρασε η ώρα τους</h2>
+    {% for r in b.overdue %}{{ item(r, label, late=True) }}{% endfor %}</div>{% endif %}
+  <div class="card"><h2 class="ch">{{ icon('clock') }} Σήμερα</h2>
+    {% for r in b.today %}{{ item(r, label) }}{% else %}<p class="muted">Τίποτα άλλο για σήμερα.</p>{% endfor %}</div>
+  <div class="card"><h2 class="ch">{{ icon('cal') }} Επόμενες 30 μέρες</h2>
+    {% for r in b.upcoming %}
+    <div class="rem-row"><div class="rem-main"><strong>{{ r.text }}</strong>
+      <span class="muted small">{{ label(r) }}{% if r.repeat != 'none' %} · ↻ {{ repeats[r.repeat] | lower }}{% endif %}{% if r.area %} · {{ r.area }}{% endif %}{% if r.created_by == 'claude' %} · από το Claude{% endif %}</span></div>
+      <div class="rem-acts"><a class="small" href="/reminders?edit={{ r.id }}#form">αλλαγή</a></div></div>
+    {% else %}<p class="muted">Καμία.</p>{% endfor %}</div>
+  {% if b.done %}<details class="card"><summary><strong>Ολοκληρωμένες πρόσφατα</strong></summary>
+    {% for r in b.done %}<div class="rem-row done"><div class="rem-main"><span>{{ r.text }}</span><span class="muted small">{{ label(r) }}</span></div></div>{% endfor %}</details>{% endif %}
+</div>
+<form method="post" action="/reminders" class="card" id="form">
+  <h2>{{ 'Αλλαγή υπενθύμισης' if editing else 'Νέα υπενθύμιση' }}</h2>
+  {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+  <label>Τι να σου θυμίσω</label><input name="text" required maxlength="300" value="{{ editing.text if editing else '' }}" placeholder="π.χ. Να στείλω το κεφάλαιο 4 στον επιβλέποντα" {{ 'autofocus' if not editing }}>
+  <div class="grid3">
+    <div><label>Μέρα</label><input type="date" name="day" required value="{{ local(editing.due_at).date().isoformat() if editing else default_day }}"></div>
+    <div><label>Ώρα</label><input type="time" name="time" required value="{{ local(editing.due_at).strftime('%H:%M') if editing else default_time }}"></div>
+    <div><label>Επανάληψη</label><select name="repeat">{% for k, v in repeats.items() %}<option value="{{ k }}" {{ 'selected' if editing and editing.repeat == k }}>{{ v }}</option>{% endfor %}</select></div>
+  </div>
+  <label>Τομέας (προαιρετικά)</label>
+  <input name="area" list="areas" value="{{ editing.area or '' if editing else '' }}"><datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist>
+  <label>Σημείωση (προαιρετικά)</label><input name="notes" value="{{ editing.notes or '' if editing else '' }}">
+  <div class="actions"><button type="submit">{{ 'Αποθήκευση' if editing else 'Προσθήκη' }}</button>
+    {% if editing %}<a class="btn ghost" href="/reminders">Άκυρο</a>
+    <button class="ghost" type="submit" formaction="/reminders/{{ editing.id }}/delete" formnovalidate onclick="return confirm('Να σβηστεί η υπενθύμιση;')">Σβήσιμο</button>{% endif %}</div>
+  <p class="muted small">Θα σου έρθει ειδοποίηση στο κινητό ακριβώς αυτή την ώρα, με κουμπιά «Έγινε» και «Σε 1 ώρα». Μπορείς και να μου το πεις στο Claude: «θύμισέ μου την Τρίτη στις 10 να...».</p>
+</form>
+</div>
+{% endblock %}

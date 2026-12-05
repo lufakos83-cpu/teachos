@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block title %}Λήψη σε άλλον υπολογιστή · TeachOS{% endblock %}
+{% block page %}
+<h1>Λήψη σε άλλον υπολογιστή</h1>
+<div class="card">
+  <p>Στον άλλον υπολογιστή άνοιξε τη διεύθυνση:</p>
+  <p style="font-size:1.4rem;margin:8px 0"><strong>{{ base }}</strong></p>
+  <p>και γράψε τον κωδικό:</p>
+  <p style="font-size:2.2rem;letter-spacing:.12em;margin:8px 0"><strong>{{ code }}</strong></p>
+  <p class="muted">ή απευθείας: <a href="{{ url }}">{{ url }}</a></p>
+  <p class="muted">Ισχύει έως τις {{ expires }}. Ανοίγει μόνο {{ 'αυτό το αρχείο' if names | length == 1 else 'αυτά τα ' ~ (names | length) ~ ' αρχεία (σε zip)' }}:</p>
+  <ul class="plain compact">{% for n in names %}<li>{{ n }}</li>{% endfor %}</ul>
+  <div class="qr">{{ qr | safe }}</div>
+</div>
+<a class="btn ghost" href="{{ back }}">Πίσω</a>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}Προεπισκόπηση · TeachOS{% endblock %}
+{% block page %}
+<h1>Προεπισκόπηση: {{ preview.file_name }}</h1>
+{% if preview.missing_required %}
+  <div class="flash bad">Λείπουν υποχρεωτικές στήλες: {{ preview.missing_required | join(", ") }}</div>
+{% endif %}
+{% if preview.unknown_columns %}
+  <p class="warn">Στήλες που θα αγνοηθούν: {{ preview.unknown_columns | join(", ") }}</p>
+{% endif %}
+<p>{{ preview.importable | length }} από {{ preview.rows | length }} γραμμές είναι έτοιμες για εισαγωγή.</p>
+<div class="card table-wrap">
+<table>
+  <thead><tr><th>Γρ.</th><th>Μαθητής</th><th>Τιμή</th><th>Στόχοι</th><th>Έλεγχος</th></tr></thead>
+  <tbody>
+  {% for r in preview.rows %}
+    <tr class="{{ 'row-bad' if not r.ok }}">
+      <td>{{ r.line }}</td>
+      <td>{{ r.display_name }}</td>
+      <td>{{ r.values.get('rate', '') }}</td>
+      <td>{% for t, st in r.goals %}{{ t }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td>
+        {% for e in r.errors %}<div class="bad">{{ e }}</div>{% endfor %}
+        {% for w in r.warnings %}<div class="warn">{{ w }}</div>{% endfor %}
+        {% if r.ok and not r.warnings %}<span class="ok">εντάξει</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="actions">
+  {% if preview.can_commit %}
+  <form method="post" action="/imports/commit">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="file_name" value="{{ preview.file_name }}">
+    <button type="submit">Εισαγωγή {{ preview.importable | length }} μαθητών</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/imports/cancel">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="ghost" type="submit">Ακύρωση</button>
+  </form>
+</div>
+{% endblock %}

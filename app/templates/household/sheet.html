@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}{{ sh.label }} · Πίνακας μήνα · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/sheet") }}
+<div class="row-between">
+  <h1>{{ sh.label }}</h1>
+  <div class="actions" style="margin:0"><a class="btn ghost" href="/budget/sheet.xlsx?m={{ sh.key }}">Λήψη Excel</a><a class="btn ghost" href="/budget/import">Εισαγωγή από Excel</a><a class="btn ghost" href="/budget/sheet?m={{ prev }}">‹</a><a class="btn ghost" href="/budget/sheet">Τρέχων</a><a class="btn ghost" href="/budget/sheet?m={{ next }}">›</a></div>
+</div>
+<div class="kpis">
+  <div class="kpi k1"><span class="kpi-label">Έσοδα</span><span class="kpi-val">{{ sh.income_expected | eur }}</span><span class="kpi-sub">μπήκαν {{ sh.income_paid | eur }}</span></div>
+  <div class="kpi k4"><span class="kpi-label">Έξοδα</span><span class="kpi-val">{{ sh.expense_expected | eur }}</span><span class="kpi-sub">πληρώθηκαν {{ sh.expense_paid | eur }}</span></div>
+  <div class="kpi k2"><span class="kpi-label">Τρέχων</span><span class="kpi-val {{ 'bad' if sh.current < 0 }}">{{ sh.current | eur }}</span><span class="kpi-sub">μπήκαν μείον πληρώθηκαν</span></div>
+  <div class="kpi k3"><span class="kpi-label">Διαφορά</span><span class="kpi-val {{ 'bad' if sh.difference < 0 }}">{{ sh.difference | eur }}</span><span class="kpi-sub">αναμενόμενα έσοδα μείον έξοδα</span></div>
+</div>
+<div class="two-col">
+  {% for title, rows, exp, paid in [('Έσοδα', sh.incomes, sh.income_expected, sh.income_paid), ('Έξοδα', sh.expenses, sh.expense_expected, sh.expense_paid)] %}
+  <div class="card table-wrap">
+    <table class="sheet">
+      <thead><tr><th>{{ 'Πηγή εσόδου' if title == 'Έσοδα' else 'Πηγή εξόδου' }}</th><th class="num">{{ 'Έσοδο' if title == 'Έσοδα' else 'Έξοδο' }}</th><th class="num">Πληρωμή</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr class="{{ 'open' if r.paid_cents < r.expected_cents }}"><td>{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if r.note %} <span class="muted small">{{ r.note }}</span>{% endif %}</td>
+          <td class="num">{{ r.expected_cents | eur }}</td><td class="num">{{ r.paid_cents | eur if r.paid_cents else '' }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Τίποτα ακόμη.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><th>Σύνολο</th><th class="num">{{ exp | eur }}</th><th class="num">{{ paid | eur }}</th></tr></tfoot>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted small" style="margin-top:12px">Πάτα σε οποιαδήποτε γραμμή για να περάσεις πληρωμή (και τμηματικά), να αλλάξεις το ποσό του μήνα ή να διορθώσεις κάτι. Τα μαθήματα φαίνονται στον μήνα που πληρώνονται: οι οργανισμοί με τα μαθήματα του προηγούμενου μήνα, οι μαθητές με προπληρωμή όταν ξεκινά νέος κύκλος, οι υπόλοιποι με τα μαθήματα του μήνα. «Πληρωμή» είναι όσα μπήκαν μέσα στον μήνα. Οι πληρωμές καταχωρίζονται από το «Ο μήνας μου» ή από τα Μαθήματα. <a href="/budget/import">Εισαγωγή από Excel</a></p>
+{% endblock %}

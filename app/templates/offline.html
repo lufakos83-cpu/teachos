@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Χωρίς σύνδεση · TeachOS{% endblock %}
+{% block content %}
+<div class="card login">
+  <h1>Χωρίς σύνδεση</h1>
+  <p>Το κινητό δεν φτάνει τον υπολογιστή με το TeachOS.</p>
+  <ul class="small">
+    <li>Είσαι συνδεδεμένος στο Wi-Fi του σπιτιού;</li>
+    <li>Είναι ανοιχτός ο υπολογιστής;</li>
+  </ul>
+  <p class="muted small">Για λόγους απορρήτου τα δεδομένα δεν αποθηκεύονται στο κινητό.</p>
+  <button type="button" onclick="location.reload()">Δοκίμασε ξανά</button>
+</div>
+{% endblock %}

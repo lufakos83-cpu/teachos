@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}Ετοίμασε για Claude · TeachOS{% endblock %}
+{% block page %}
+<h1>Ετοίμασε για Claude: {{ name }}</h1>
+<form method="get" class="card grid3">
+  {% if student %}<input type="hidden" name="student" value="{{ student }}">{% endif %}
+  {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+  <div><label>Τι θέλεις</label><select name="request_kind">{% for k, v in requests.items() %}<option value="{{ k }}" {{ 'selected' if request_kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>Θέμα (προαιρετικά)</label><input name="topic" value="{{ topic }}" placeholder="π.χ. λεξικά και αρχεία"></div>
+  <div><label>Πόσα μαθήματα πίσω</label><input name="lessons" value="{{ lessons }}" inputmode="numeric"></div>
+  {% if student %}<label class="inline"><input type="checkbox" name="use_name" value="1" {{ 'checked' if use_name }}> Με το μικρό όνομα στο υλικό</label>{% endif %}
+  <div><button type="submit">Ενημέρωση κειμένου</button></div>
+</form>
+<div class="card">
+  <textarea id="pack" rows="18" readonly>{{ text }}</textarea>
+  <div class="actions">
+    <button type="button" onclick="copyPack(this)">Αντιγραφή</button>
+    <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Άνοιγμα Claude</a>
+    <a class="btn ghost" href="{{ back }}">Πίσω</a>
+  </div>
+  <p class="muted small">Δεν περιέχει επώνυμο, τηλέφωνα, email ή στοιχεία κηδεμόνων. Διάβασέ το πριν το επικολλήσεις. Όταν σου στείλω το υλικό, ανέβασέ το στην καρτέλα με «Ανέβασμα».</p>
+</div>
+<script>
+function copyPack(btn) {
+  const t = document.getElementById("pack");
+  t.select();
+  const done = () => { btn.textContent = "Αντιγράφηκε ✓"; setTimeout(() => btn.textContent = "Αντιγραφή", 2000); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(t.value).then(done, () => { document.execCommand("copy"); done(); });
+  } else { document.execCommand("copy"); done(); }
+}
+</script>
+{% endblock %}

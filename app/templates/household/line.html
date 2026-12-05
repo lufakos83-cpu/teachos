@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}{{ item.name }} · {{ key | month_name }} · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/sheet") }}
+<p class="eyebrow"><a href="/budget/sheet?m={{ key }}">Πίνακας μήνα · {{ key | month_name }}</a></p>
+<div class="row-between">
+  <h1>{{ item.name }} <span class="tag {{ 'ok' if ln.status in ('done', 'na') else ('warn' if ln.status in ('soon', 'partial') else ('rd-not_yet' if ln.status == 'late' else '')) }}">{{ ln.status_label }}</span></h1>
+  <div class="actions" style="margin:0"><a class="btn ghost" href="/budget/line/{{ item.id }}/{{ prev }}">‹</a><a class="btn ghost" href="/budget/line/{{ item.id }}/{{ next }}">›</a></div>
+</div>
+
+<div class="kpis">
+  <div class="kpi k3"><span class="kpi-label">Αναμενόμενο {{ key | month_name | lower }}</span><span class="kpi-val">{{ ln.expected_cents | eur }}</span><span class="kpi-sub">{% if ln.override_cents is not none %}ειδικό ποσό για τον μήνα{% else %}το συνηθισμένο ποσό{% endif %}</span></div>
+  <div class="kpi k1"><span class="kpi-label">{{ 'Μπήκαν' if item.kind == 'income' else 'Πληρώθηκαν' }}</span><span class="kpi-val">{{ ln.paid_cents | eur }}</span><span class="kpi-sub">σε {{ payments | length }} {{ 'πληρωμή' if payments | length == 1 else 'πληρωμές' }}</span></div>
+  <div class="kpi k4"><span class="kpi-label">Υπόλοιπο</span><span class="kpi-val">{{ ln.remaining_cents | eur }}</span><span class="kpi-sub">λήξη {{ ln.due | ddmmyyyy }}</span></div>
+</div>
+
+<div class="two-col">
+  <form method="post" action="/budget/pay" class="card">
+    <h2>{{ 'Νέα είσπραξη' if item.kind == 'income' else 'Νέα πληρωμή' }}</h2>
+    <p class="muted small">Μπορείς να περνάς τμηματικά όσες φορές χρειάζεται.</p>
+    <input type="hidden" name="recurring_id" value="{{ item.id }}"><input type="hidden" name="period" value="{{ key }}">
+    <input type="hidden" name="back" value="/budget/line/{{ item.id }}/{{ key }}">
+    <div class="grid3">
+      <div><label>Ποσό €</label><input name="amount" inputmode="decimal" required value="{{ ('%.2f' | format(ln.remaining_cents / 100) | replace('.', ',')) if ln.remaining_cents else '' }}"></div>
+      <div><label>Ημερομηνία</label><input type="date" name="on_date" value="{{ today }}"></div>
+      <div><button type="submit">{{ 'Μπήκε' if item.kind == 'income' else 'Πληρώθηκε' }}</button></div>
+    </div>
+  </form>
+  <form method="post" action="/budget/line/{{ item.id }}/{{ key }}/amount" class="card">
+    <h2>Ποσό για {{ key | month_name | lower }}</h2>
+    <p class="muted small">Αν αυτόν τον μήνα το ποσό είναι διαφορετικό (π.χ. ήρθε μεγαλύτερος λογαριασμός).</p>
+    <div class="grid3">
+      <div><label>Αναμενόμενο €</label><input name="amount" inputmode="decimal" value="{{ '%.2f' | format(ln.expected_cents / 100) | replace('.', ',') }}"></div>
+      <div><button type="submit" name="action" value="set">Αποθήκευση</button></div>
+    </div>
+    <label class="inline"><input type="checkbox" name="future" value="1"> και για τους επόμενους μήνες (νέο συνηθισμένο ποσό)</label>
+    <div class="actions">
+      {% if ln.override_cents is not none %}<button class="ghost" type="submit" name="action" value="reset">Επαναφορά στο συνηθισμένο ({{ item.amount_cents | eur }})</button>{% endif %}
+      <button class="ghost" type="submit" name="action" value="na">Δεν ισχύει αυτόν τον μήνα</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Κινήσεις του μήνα</h2>
+  {% for t in payments %}
+  <form method="post" action="/budget/tx/{{ t.id }}/edit" class="arrear">
+    <input type="hidden" name="back" value="/budget/line/{{ item.id }}/{{ key }}">
+    <input type="date" name="on_date" value="{{ t.on_date.isoformat() }}" style="max-width:160px">
+    <input name="amount" value="{{ '%.2f' | format(t.amount_cents / 100) | replace('.', ',') }}" inputmode="decimal" class="narrow" style="max-width:110px">
+    <button class="ghost small-btn" type="submit">Διόρθωση</button>
+    <button class="ghost small-btn" type="submit" formaction="/budget/tx/{{ t.id }}/void" onclick="return confirm('Ακύρωση αυτής της κίνησης;')">Ακύρωση</button>
+  </form>
+  {% else %}<p class="muted">Καμία κίνηση ακόμη για αυτόν τον μήνα.</p>{% endfor %}
+</div>
+<p class="muted small"><a href="/budget/setup?edit={{ item.id }}#form">Αλλαγή του σταθερού</a> (όνομα, κατηγορία, ημέρα, συχνότητα)</p>
+{% endblock %}

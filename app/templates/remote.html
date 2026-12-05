@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% block title %}Πρόσβαση από παντού · TeachOS{% endblock %}
+{% block page %}
+<h1>Πρόσβαση από παντού</h1>
+{% if not state %}
+<div class="card"><p>Δεν έχει ρυθμιστεί. Στο PowerShell: <code>uv run teachos remote-setup</code></p></div>
+{% elif not local %}
+<div class="card"><p>Για λόγους ασφαλείας οι κωδικοί QR εμφανίζονται <strong>μόνο</strong> στην οθόνη του υπολογιστή του σπιτιού, στο <code>http://localhost:8000/remote</code>.</p></div>
+{% else %}
+<div class="card">
+  <p>Σταθερό όνομα: <strong>{{ state.endpoint }}</strong> · διεύθυνση εφαρμογής: <strong>https://{{ state.lan_ip }}:{{ https_port }}</strong></p>
+  <p class="muted small">Ο QR περιέχει το ιδιωτικό κλειδί της συσκευής. Μην τον φωτογραφίζεις και μην τον στέλνεις πουθενά. Σκάναρέ τον μόνο από την εφαρμογή WireGuard.</p>
+</div>
+{% for p in peers %}
+<div class="card">
+  <h2>{{ p.peer.name }} <span class="muted small">({{ p.peer.address }})</span></h2>
+  <details><summary>Εμφάνιση QR (για κινητό)</summary><div class="qr">{{ p.svg | safe }}</div></details>
+  <p class="small"><a href="/remote/{{ p.peer.name }}.conf">Λήψη αρχείου ρυθμίσεων (για laptop)</a></p>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

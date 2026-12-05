@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+{% from "teaching/_cert.html" import badge, score_chips, when %}
+{% block title %}{{ student.full_name }} · TeachOS{% endblock %}
+{% from "materials/_macros.html" import upload_form, links_list %}
+{% block page %}
+<div class="row-between">
+  <h1 class="who"><span class="avatar big a{{ student.id % 6 }}">{{ student.first_name[:1] }}{{ (student.last_name or '')[:1] }}</span>{{ student.full_name }}
+    {% if student.is_minor %}<span class="tag">ανήλικος</span>{% endif %}
+    {% if student.archived_at %}<span class="tag">αρχείο</span>{% endif %}</h1>
+  <a class="btn ghost" href="/students/{{ student.id }}/edit">Επεξεργασία</a>
+</div>
+
+<div class="card">
+  <h2>Στοιχεία</h2>
+  <dl class="facts">
+    <dt>Ημερολόγιο</dt><dd>{{ student.calendar_title or "" }}</dd>
+    {% if student.level %}<dt>Επίπεδο</dt><dd>{{ student.level }}</dd>{% endif %}
+    {% if student.email %}<dt>Email</dt><dd>{{ student.email }}</dd>{% endif %}
+    {% if student.phone %}<dt>Τηλέφωνο</dt><dd>{{ student.phone }}</dd>{% endif %}
+    {% for g in student.guardians %}
+      <dt>Κηδεμόνας</dt><dd>{{ g.full_name }}{% if g.relation %} ({{ g.relation }}){% endif %}{% if g.phone %} · {{ g.phone }}{% endif %}{% if g.email %} · {{ g.email }}{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  {% if student.is_minor and not student.guardians %}<p class="warn">Ανήλικος χωρίς καταχωρισμένο κηδεμόνα.</p>{% endif %}
+  {% if student.notes %}<p class="muted">{{ student.notes }}</p>{% endif %}
+</div>
+
+{% for ag, sm in agreements %}
+<div class="card">
+  <h2>Συμφωνία{% if ag.subject %}: {{ ag.subject.name }}{% endif %}{% if ag.archived_at %} <span class="tag">αρχείο</span>{% endif %}</h2>
+  <dl class="facts">
+    <dt>Τιμή</dt><dd>{{ sm.rate_text }}</dd>
+    <dt>Πληρωμή</dt><dd>{{ ag.pay_model_label }}</dd>
+    {% if sm.cycle_text %}<dt>Κύκλος</dt><dd>{{ sm.cycle_text }}</dd>{% endif %}
+  </dl>
+  {% if ag.rates|length > 1 %}
+  <details><summary>Ιστορικό τιμών</summary>
+    <ul>{% for r in ag.rates %}<li>από {{ r.valid_from | ddmmyyyy }}: {{ r.amount_cents | eur }}{% if r.reason %} ({{ r.reason }}){% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if not ag.archived_at %}
+  <details><summary>Αλλαγή τιμής</summary>
+    <form method="post" action="/agreements/{{ ag.id }}/rate" class="grid3">
+      <div><label>Νέα τιμή</label><input name="rate" required inputmode="decimal"></div>
+      <div><label>Από</label><input name="valid_from" type="date" value="{{ today }}" required></div>
+      <div><label>Αιτία</label><input name="reason"></div>
+      <div><button type="submit">Καταχώριση</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% for b in balances %}
+<div class="card{{ ' attention' if b.payment_due }}">
+  <div class="row-between tight"><h2 style="margin:0">Οικονομικά</h2>
+    {% if not b.needs_start %}<a class="btn small-btn" href="/payments/new?agreement={{ b.agreement.id }}&back=/students/{{ student.id }}">Καταχώριση πληρωμής</a>{% endif %}</div>
+  <p><strong>{{ b.summary }}</strong>{% if b.needs_start %} · <a href="/finance/start">συμπλήρωση</a>{% endif %}</p>
+  {% if b.payment_due and b.next_lesson %}<p class="warn">Πληρώνει {{ b.due_amount_cents | eur }} στο μάθημα της {{ b.next_lesson.start_at | utclocal }}.</p>{% endif %}
+  {% if b.payments %}
+  <ul class="plain compact small">{% for p in b.payments | reverse %}{% if loop.index <= 8 %}
+    <li class="{{ 'voided' if p.voided_at }}">{{ p.paid_on | ddmmyyyy }} · {{ p.amount_cents | eur }}{% if p.minutes_purchased %} · {{ p.minutes_purchased | hours }} ώρες{% endif %} · {{ p.method_label }}{% if p.voided_at %} (ακυρώθηκε){% endif %}</li>
+  {% endif %}{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endfor %}
+
+<div class="card">
+  <div class="row-between tight"><h2 style="margin:0">Υλικό</h2>
+    <a class="btn small-btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Άνοιγμα Claude</a></div>
+  {% if material_links %}{{ links_list(material_links, '/students/' ~ student.id) }}{% else %}<p class="muted">Δεν έχει δοθεί υλικό ακόμη.</p>{% endif %}
+  {{ upload_form(material_kinds, target='s:' ~ student.id, back='/students/' ~ student.id, compact=True) }}
+</div>
+
+<div class="card">
+  <div class="row-between tight"><h2 style="margin:0">Μαθήματα</h2>
+    <a class="btn ghost small-btn" href="/schedule/new?target=s:{{ student.id }}">Νέο μάθημα</a></div>
+  {% if upcoming %}<p class="muted small">Επόμενα</p>
+  <ul class="plain compact">{% for l in upcoming %}<li><a href="/lessons/{{ l.id }}">{{ local(l.start_at).strftime('%d/%m %H:%M') }}</a> · {{ l.minutes }}′ {% if l.status == 'cancelled' %}<span class="tag">{{ l.status_label }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if recent %}<p class="muted small">Πρόσφατα</p>
+  <ul class="plain compact">{% for l in recent %}<li><a href="/lessons/{{ l.id }}">{{ local(l.start_at).strftime('%d/%m %H:%M') }}</a> · {{ l.minutes }}′ · {{ l.status_label }}{% if l.status != 'cancelled' %} · {{ lesson_value(l) | eur }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if not upcoming and not recent %}<p class="muted">Δεν υπάρχουν μαθήματα ακόμη. Εμφανίζονται μόλις συνδεθεί το Google Calendar.</p>{% endif %}
+</div>
+
+<div class="card" id="goals">
+  <div class="row-between tight"><h2 style="margin:0">Στόχοι και πιστοποιήσεις</h2><a class="small" href="/certifications">όλες οι πιστοποιήσεις</a></div>
+  {% for g in student.goals %}{% set r = readiness[g.id] %}
+  <div class="goal-block">
+    <div class="row-between tight">
+      <div><strong>{{ g.title }}</strong> {{ badge(r) }}
+        {% if g.achieved_on %}<span class="muted">{{ g.achieved_on | ddmmyyyy }}</span>{% endif %}</div>
+      <form method="post" action="/goals/{{ g.id }}/status" class="inline-form">
+        <select name="status">{% for k, v in goal_labels.items() %}<option value="{{ k }}" {{ 'selected' if g.status == k }}>{{ v }}</option>{% endfor %}</select>
+        <button class="ghost" type="submit">Ενημέρωση</button>
+      </form>
+    </div>
+    <p class="muted" style="margin:4px 0">Εξέταση: {{ when(r) }} · βάση {{ r.pass_pct }}%{% if r.recent_avg is not none %} · μ.ό. 3 τελευταίων {{ r.recent_avg | round | int }}%{% endif %}</p>
+    {% if r.scores %}{{ score_chips(r) }}{% endif %}
+    {% if g.status != 'passed' %}
+    <details class="bulk"><summary>Νέος βαθμός test</summary>
+      <form method="post" action="/goals/{{ g.id }}/scores" class="grid3">
+        <div><label>Test</label><input name="source" required placeholder="π.χ. Udemy test 2"></div>
+        <div><label>Βαθμός %</label><input name="score_pct" required inputmode="numeric" class="narrow"></div>
+        <div><label>Ημερομηνία</label><input type="date" name="taken_on" value="{{ today }}"></div>
+        <div><button type="submit">Καταχώριση</button></div>
+      </form>
+    </details>
+    <details class="bulk"><summary>Ημερομηνία εξέτασης</summary>
+      <form method="post" action="/goals/{{ g.id }}/exam" class="grid3">
+        <div><label>Ημερομηνία</label><input type="date" name="exam_date" value="{{ r.exam_date.isoformat() if r.exam_date else '' }}"></div>
+        <div><label>Βάση %</label><input name="pass_pct" value="{{ r.pass_pct }}" inputmode="numeric" class="narrow"></div>
+        <div><button type="submit">Αποθήκευση</button></div>
+      </form>
+    </details>
+    {% endif %}
+    {% if r.scores %}
+    <details class="bulk"><summary>Όλα τα test ({{ r.scores | length }})</summary>
+      <ul class="plain compact">{% for p in r.scores | reverse %}<li>{{ p.taken_on | ddmmyyyy }} · {{ p.source }} · <strong>{{ p.score_pct }}%</strong>
+        <form method="post" action="/scores/{{ p.id }}/void" class="inline-form"><button class="ghost small-btn" type="submit">ακύρωση</button></form></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}<p class="muted">Δεν υπάρχουν στόχοι.</p>{% endfor %}
+  <form method="post" action="/students/{{ student.id }}/goals" class="grid3">
+    <div><label>Νέος στόχος</label><input name="title" required placeholder="π.χ. PCAP"></div>
+    <div><label>Κατάσταση</label><select name="status">{% for k, v in goal_labels.items() %}<option value="{{ k }}" {{ 'selected' if k == 'preparing' }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><button type="submit">Προσθήκη</button></div>
+  </form>
+</div>
+
+<form method="post" action="/students/{{ student.id }}/archive">
+  <button class="ghost" type="submit">{{ "Επαναφορά από το αρχείο" if student.archived_at else "Αρχειοθέτηση μαθητή" }}</button>
+</form>
+{% endblock %}

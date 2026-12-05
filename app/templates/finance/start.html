@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}Αρχικό υπόλοιπο · TeachOS{% endblock %}
+{% block page %}
+<h1>Αρχικό υπόλοιπο</h1>
+<div class="card">
+  <p>Συμπληρώνεται μία φορά. Λέει στην εφαρμογή από πότε να μετράει και τι ίσχυε εκείνη τη μέρα.
+    Μαθήματα πριν από την ημερομηνία έναρξης δεν μετράνε στις οφειλές (μένουν όμως στο ιστορικό και στα έσοδα).</p>
+  <ul class="small">
+    <li><strong>Προπληρωμή:</strong> πόσες ώρες από τον κύκλο που έχει πληρώσει δεν έχουν γίνει ακόμα, <em>πριν</em> από τα μαθήματα της ημερομηνίας έναρξης. Αν έχει τελειώσει ο κύκλος και δεν έχει πληρώσει τον νέο, γράψε 0.</li>
+    <li><strong>Ανά μάθημα:</strong> πόσα χρωστούσε εκείνη τη μέρα (συνήθως τίποτα).</li>
+    <li><strong>Οργανισμοί:</strong> ο πρώτος μήνας που <em>δεν</em> έχει πληρωθεί ακόμα. Π.χ. αν το ΙΕΚ πλήρωσε τον Οκτώβριο, γράψε Νοέμβριο.</li>
+  </ul>
+</div>
+<form method="post">
+<div class="card">
+  <h2>Μαθητές</h2>
+  {% for r in students %}
+  <div class="start-row">
+    <label class="inline"><input type="checkbox" name="use_{{ r.ag.id }}" {{ 'checked' }}> <strong>{{ r.ag.student.full_name }}</strong></label>
+    <span class="muted small">{{ r.ag.pay_model_label }}{% if r.prepaid %} · κύκλος {{ r.cycle }} ώρες{% endif %}{% if r.start %} · ήδη ορισμένο{% endif %}</span>
+    <div class="grid3">
+      <div><label>Από</label><input type="date" name="from_{{ r.ag.id }}" value="{{ r.from }}"></div>
+      {% if r.prepaid %}
+      <div><label>Ώρες που έχουν μείνει</label><input name="hours_{{ r.ag.id }}" value="{{ r.hours }}" inputmode="decimal" placeholder="π.χ. 4"></div>
+      {% else %}
+      <div><label>Χρωστάει (€)</label><input name="owed_{{ r.ag.id }}" value="{{ r.owed }}" inputmode="decimal" placeholder="0"></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card">
+  <h2>Οργανισμοί</h2>
+  {% for r in orgs %}
+  <div class="start-row">
+    <label class="inline"><input type="checkbox" name="orguse_{{ r.org.id }}" checked> <strong>{{ r.org.name }}</strong></label>
+    <div class="grid3"><div><label>Πρώτος απλήρωτος μήνας</label><input type="month" name="org_{{ r.org.id }}" value="{{ r.month }}"></div></div>
+  </div>
+  {% endfor %}
+</div>
+<div class="actions"><button type="submit">Αποθήκευση</button><a class="btn ghost" href="/finance">Άκυρο</a></div>
+</form>
+{% endblock %}

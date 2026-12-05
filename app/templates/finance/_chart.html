@@ -1,0 +1,23 @@
+{% macro income_chart(chart) %}
+<div class="chart">
+  {% for r in chart.rows %}
+  <div class="chart-col">
+    <div class="bars">
+      {% for kind, data, total in [("earned", r.earned, r.earned_total), ("received", r.received, r.received_total)] %}
+      <div class="bar {{ kind }}" title="{{ 'Αξία μαθημάτων' if kind == 'earned' else 'Εισπράξεις' }}: {{ total | eur }}">
+        {% for name in chart.names %}{% if data.get(name) %}
+        <span style="height: {{ (data[name] / chart.peak * 100) | round(1) }}%; background: {{ chart.colors.get(name, '#888') }}"></span>
+        {% endif %}{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="chart-label">{{ r.label.split(' ')[0][:3] }}</div>
+    <div class="chart-val">{{ (r.earned_total / 100) | round | int }}€</div>
+  </div>
+  {% endfor %}
+</div>
+<div class="legend">
+  {% for name in chart.names %}<span><i style="background: {{ chart.colors.get(name, '#888') }}"></i>{{ name }}</span>{% endfor %}
+  <span class="muted small">Αριστερή μπάρα: αξία μαθημάτων που έγιναν · δεξιά, αχνή: χρήματα που μπήκαν</span>
+</div>
+{% endmacro %}

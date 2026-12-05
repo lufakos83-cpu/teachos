@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}{{ cat.name if cat else 'Χωρίς κατηγορία' }} · {{ key | month_name }} · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/sheet") }}
+<p class="eyebrow"><a href="/budget/sheet?m={{ key }}">Πίνακας μήνα · {{ key | month_name }}</a></p>
+<h1>{{ cat.name if cat else ('Λοιπά έσοδα' if kind == 'income' else 'Λοιπά έξοδα') }} <span class="muted">έκτακτα</span></h1>
+<div class="card">
+  <h2>Κινήσεις</h2>
+  {% for t in txs %}
+  <form method="post" action="/budget/tx/{{ t.id }}/edit" class="arrear">
+    <input type="hidden" name="back" value="/budget/extra/{{ kind }}/{{ cat.id if cat else 0 }}/{{ key }}">
+    <input type="date" name="on_date" value="{{ t.on_date.isoformat() }}" style="max-width:160px">
+    <input name="description" value="{{ t.description or '' }}" style="max-width:220px">
+    <input name="amount" value="{{ '%.2f' | format(t.amount_cents / 100) | replace('.', ',') }}" inputmode="decimal" class="narrow" style="max-width:110px">
+    <button class="ghost small-btn" type="submit">Διόρθωση</button>
+    <button class="ghost small-btn" type="submit" formaction="/budget/tx/{{ t.id }}/void" onclick="return confirm('Ακύρωση αυτής της κίνησης;')">Ακύρωση</button>
+  </form>
+  {% else %}<p class="muted">Καμία κίνηση.</p>{% endfor %}
+</div>
+<form method="post" action="/budget/tx" class="card">
+  <h2>Νέα κίνηση σε αυτή την κατηγορία</h2>
+  <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="category_id" value="{{ cat.id if cat else '' }}">
+  <input type="hidden" name="back" value="/budget/extra/{{ kind }}/{{ cat.id if cat else 0 }}/{{ key }}">
+  <div class="grid3">
+    <div><label>Ποσό €</label><input name="amount" inputmode="decimal" required></div>
+    <div><label>Περιγραφή</label><input name="description"></div>
+    <div><label>Ημερομηνία</label><input type="date" name="on_date" value="{{ today }}"></div>
+    <div><button type="submit">Καταχώριση</button></div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}{{ "Επεξεργασία" if student else "Νέος μαθητής" }} · TeachOS{% endblock %}
+{% block page %}
+<h1>{{ "Επεξεργασία: " ~ student.full_name if student else "Νέος μαθητής" }}</h1>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<form method="post" class="card">
+  <h2>Στοιχεία</h2>
+  <div class="grid2">
+    <div><label>Όνομα *</label><input name="first_name" required value="{{ form.first_name or '' }}"></div>
+    <div><label>Επώνυμο</label><input name="last_name" value="{{ form.last_name or '' }}"></div>
+    <div><label>Τίτλος στο Google Calendar</label><input name="calendar_title" value="{{ form.calendar_title or '' }}" placeholder="αν λείπει, το όνομα"></div>
+    <div><label>Επίπεδο</label><input name="level" value="{{ form.level or '' }}"></div>
+    <div><label>Email</label><input name="email" type="email" value="{{ form.email or '' }}"></div>
+    <div><label>Τηλέφωνο</label><input name="phone" value="{{ form.phone or '' }}"></div>
+  </div>
+  <label class="inline"><input type="checkbox" name="is_minor" {{ 'checked' if form.is_minor }}> Ανήλικος μαθητής</label>
+  <label>Σημειώσεις</label><textarea name="notes" rows="3">{{ form.notes or '' }}</textarea>
+
+  <h2>Κηδεμόνας</h2>
+  <div class="grid2">
+    <div><label>Ονοματεπώνυμο</label><input name="guardian_name" value="{{ form.guardian_name or '' }}"></div>
+    <div><label>Σχέση</label><input name="guardian_relation" value="{{ form.guardian_relation or '' }}" placeholder="μητέρα, πατέρας"></div>
+    <div><label>Τηλέφωνο</label><input name="guardian_phone" value="{{ form.guardian_phone or '' }}"></div>
+    <div><label>Email</label><input name="guardian_email" type="email" value="{{ form.guardian_email or '' }}"></div>
+  </div>
+
+  {% if not student %}
+  <h2>Συμφωνία</h2>
+  <div class="grid2">
+    <div><label>Μάθημα</label><input name="subject" value="{{ form.subject or '' }}" placeholder="π.χ. Python"></div>
+    <div><label>Τρόπος πληρωμής</label>
+      <select name="pay_model">{% for k, v in pay_models.items() %}<option value="{{ k }}" {{ 'selected' if form.pay_model == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Τιμή (καθαρό ποσό) *</label><input name="rate" required value="{{ form.rate or '' }}" inputmode="decimal"></div>
+    <div><label>Ανά</label>
+      <select name="unit_minutes"><option value="60" {{ 'selected' if form.unit_minutes|string == '60' }}>60 λεπτά</option><option value="45" {{ 'selected' if form.unit_minutes|string == '45' }}>45 λεπτά</option></select></div>
+    <div><label>Ώρες ανά κύκλο (προπληρωμή)</label><input name="cycle_hours" value="{{ form.cycle_hours or '' }}" inputmode="decimal" placeholder="π.χ. 6"></div>
+    <div><label>Έκπτωση %</label><input name="discount_pct" value="{{ form.discount_pct or '' }}" inputmode="numeric"></div>
+    <div><label>Ισχύει από</label><input name="valid_from" type="date" value="{{ form.valid_from or '' }}"></div>
+    <div><label>Στόχος (προαιρετικά)</label><input name="goal" value="{{ form.goal or '' }}" placeholder="π.χ. PCEP"></div>
+  </div>
+  {% endif %}
+  <div class="actions">
+    <button type="submit">Αποθήκευση</button>
+    <a class="btn ghost" href="{{ '/students/' ~ student.id if student else '/students' }}">Άκυρο</a>
+  </div>
+</form>
+{% endblock %}

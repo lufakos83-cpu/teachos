@@ -1,0 +1,14 @@
+{% macro line_row(ln) %}
+<div class="bill st-{{ ln.status }}">
+  <div><a href="/budget/line/{{ ln.item.id }}/{{ ln.key }}"><strong>{{ ln.item.name }}</strong></a> <span class="tag {{ 'ok' if ln.status == 'done' else ('warn' if ln.status in ('soon', 'partial') else ('rd-not_yet' if ln.status == 'late' else '')) }}">{{ ln.status_label }}</span><br>
+    <span class="muted small">{{ ln.due | ddmmyyyy }} · {{ ln.expected_cents | eur }}{% if ln.item.variable %} περίπου{% endif %}{% if ln.item.category %} · {{ ln.item.category.name }}{% endif %}</span></div>
+  {% if not ln.done and not ln.not_applicable %}
+  <form method="post" action="/budget/pay" class="inline-form">
+    <input type="hidden" name="recurring_id" value="{{ ln.item.id }}"><input type="hidden" name="period" value="{{ ln.key }}">
+    <input type="hidden" name="back" value="/budget?m={{ ln.key }}">
+    <input name="amount" value="{{ '%.2f' | format(ln.remaining_cents / 100) | replace('.', ',') }}" inputmode="decimal" class="narrow" style="max-width:90px">
+    <button class="small-btn" type="submit">{{ 'Μπήκε' if ln.item.kind == 'income' else 'Πληρώθηκε' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endmacro %}

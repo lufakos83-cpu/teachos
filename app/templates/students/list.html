@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Μαθητές · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("students", "/students") }}
+<div class="row-between">
+  <h1>Μαθητές</h1>
+  <div class="actions" style="margin:0"><a class="btn ghost" href="/imports">Εισαγωγή αρχείου</a>
+  <a class="btn" href="/students/new">Νέος μαθητής</a></div>
+</div>
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Αναζήτηση με όνομα, τίτλο ημερολογίου ή email">
+  <label class="inline"><input type="checkbox" name="archived" value="1" {{ 'checked' if archived }}> και αρχειοθετημένοι</label>
+  <button type="submit">Αναζήτηση</button>
+</form>
+{% if rows %}
+<div class="card table-wrap">
+<table>
+  <thead><tr><th>Μαθητής</th><th>Συμφωνία</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{{ 'archived' if r.student.archived_at }}">
+      <td><a class="who" href="/students/{{ r.student.id }}"><span class="avatar a{{ r.student.id % 6 }}">{{ r.student.first_name[:1] }}{{ (r.student.last_name or '')[:1] }}</span>{{ r.student.full_name }}</a>
+        {% if r.student.is_minor %}<span class="tag">ανήλικος</span>{% endif %}
+        {% if r.student.archived_at %}<span class="tag">αρχείο</span>{% endif %}
+        {% if r.student.calendar_title and r.student.calendar_title != r.student.first_name %}
+          <br><span class="muted">στο ημερολόγιο: {{ r.student.calendar_title }}</span>{% endif %}</td>
+      <td>{% if r.summary %}<span class="nowrap">{{ r.summary.rate_text }}</span>
+        <br><span class="muted">{{ r.summary.cycle_text or r.agreement.pay_model_label }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card"><p class="muted">Δεν βρέθηκαν μαθητές. Πρόσθεσε έναν ή κάνε <a href="/imports">εισαγωγή από αρχείο</a>.</p></div>
+{% endif %}
+{% endblock %}

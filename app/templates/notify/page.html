@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Ειδοποιήσεις · TeachOS{% endblock %}
+{% block page %}
+<h1>Ειδοποιήσεις</h1>
+
+<div class="card">
+  <h2 class="ch">{{ icon('bell') }} Αυτή η συσκευή</h2>
+  <p id="push-state" class="muted">Έλεγχος…</p>
+  <div class="actions">
+    <button type="button" id="push-on" hidden>Ενεργοποίηση ειδοποιήσεων εδώ</button>
+    <form method="post" action="/notifications/test" style="margin:0"><button class="ghost" type="submit">Δοκιμαστική ειδοποίηση</button></form>
+  </div>
+  <p class="muted small">Άνοιξε αυτή τη σελίδα από την εφαρμογή στο κινητό και πάτα «Ενεργοποίηση». Στα Samsung: Ρυθμίσεις, Εφαρμογές, Chrome, Μπαταρία, «Χωρίς περιορισμούς», για να μην αργούν οι ειδοποιήσεις.</p>
+  {% if devices %}
+  <h3>Συσκευές που παίρνουν ειδοποιήσεις</h3>
+  <ul class="plain">{% for d in devices %}
+    <li class="pay-row"><span>{{ d.label or 'Συσκευή' }}<br><span class="muted small">{% if d.last_ok_at %}τελευταία επιτυχία {{ d.last_ok_at | local }}{% else %}δεν έχει πάρει ακόμη{% endif %}{% if d.last_error %} · <span class="bad">{{ d.last_error[:80] }}</span>{% endif %}</span></span>
+      <form method="post" action="/push/unsubscribe" style="margin:0"><input type="hidden" name="id" value="{{ d.id }}"><button class="ghost small-btn" type="submit">Αφαίρεση</button></form></li>
+  {% endfor %}</ul>
+  {% endif %}
+</div>
+
+<form method="post" action="/notifications/prefs" class="card">
+  <h2>Τι θέλω να μου λέει</h2>
+  {% for key, label in kinds.items() %}
+  <label class="inline"><input type="checkbox" name="kinds" value="{{ key }}" {{ 'checked' if key in prefs.kinds }}> {{ label }}</label><br>
+  {% endfor %}
+  <div class="grid3">
+    <div><label>Πρωινή ενημέρωση (πληρωμές)</label><input type="time" name="morning" value="{{ prefs.morning.strftime('%H:%M') }}"></div>
+    <div><label>Ήσυχες ώρες από</label><input type="time" name="quiet_from" value="{{ prefs.quiet_from.strftime('%H:%M') }}"></div>
+    <div><label>έως</label><input type="time" name="quiet_to" value="{{ prefs.quiet_to.strftime('%H:%M') }}"></div>
+    <div><label>Σημείωση: θύμισέ μου μετά από (ώρες)</label><input name="note_after_hours" value="{{ (prefs.note_after.total_seconds() / 3600) | round(1) }}" inputmode="decimal"></div>
+    <div><label>Εργασία: θύμισέ μου μετά από (ώρες)</label><input name="homework_after_hours" value="{{ (prefs.homework_after.total_seconds() / 3600) | round(1) }}" inputmode="decimal"></div>
+  </div>
+  <div class="actions"><button type="submit">Αποθήκευση</button></div>
+</form>
+
+<div class="card">
+  <h2>Θα σταλούν στον επόμενο έλεγχο</h2>
+  {% if pending %}<ul class="plain">{% for n in pending %}<li><a href="{{ n.url }}"><strong>{{ n.title }}</strong></a><br><span class="muted small">{{ n.body }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Τίποτα αυτή τη στιγμή.</p>{% endif %}
+  <p class="muted small">Ο έλεγχος γίνεται κάθε 10 λεπτά, εκτός από τις ήσυχες ώρες.</p>
+</div>
+
+{% if recent %}
+<div class="card">
+  <h2>Πρόσφατες</h2>
+  <ul class="plain compact">{% for n in recent %}<li><span class="muted small">{{ n.sent_at | local }}</span> · {{ n.title }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  const KEY = "{{ public_key }}";
+  const state = document.getElementById("push-state");
+  const btn = document.getElementById("push-on");
+  function b64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    const r = atob(s); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.isSecureContext) {
+    state.textContent = "Αυτός ο browser ή η σύνδεση δεν υποστηρίζει ειδοποιήσεις. Άνοιξε την εφαρμογή από το κινητό, μέσω https.";
+    return;
+  }
+  navigator.serviceWorker.ready.then(async (reg) => {
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === "granted") {
+      state.textContent = "Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.";
+      await save(sub);
+    } else if (Notification.permission === "denied") {
+      state.textContent = "Οι ειδοποιήσεις είναι μπλοκαρισμένες. Επίτρεψέ τες από τις ρυθμίσεις του browser για αυτή τη σελίδα.";
+    } else {
+      state.textContent = "Οι ειδοποιήσεις δεν είναι ενεργές σε αυτή τη συσκευή.";
+      btn.hidden = false;
+    }
+    btn.onclick = async () => {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { state.textContent = "Δεν δόθηκε άδεια."; return; }
+      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) });
+      await save(s);
+      location.reload();
+    };
+  });
+  async function save(sub) {
+    const label = /Android/.test(navigator.userAgent) ? "Κινητό Android" : (/Windows/.test(navigator.userAgent) ? "Υπολογιστής Windows" : "Συσκευή");
+    await fetch("/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subscription: sub.toJSON(), label }) });
+  }
+})();
+</script>
+{% endblock %}

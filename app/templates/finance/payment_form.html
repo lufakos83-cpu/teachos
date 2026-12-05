@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block title %}Πληρωμή · TeachOS{% endblock %}
+{% block page %}
+<h1>Πληρωμή: {{ agreement.student.full_name if agreement else org.name }}</h1>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if agreement %}<p class="muted">{{ balance.summary }}</p>{% endif %}
+<form method="post" action="/payments/new" class="card">
+  <input type="hidden" name="back" value="{{ back }}">
+  {% if agreement %}<input type="hidden" name="agreement" value="{{ agreement.id }}">{% endif %}
+  {% if org %}<input type="hidden" name="org" value="{{ org.id }}">{% endif %}
+  <div class="grid3">
+    <div><label>Ποσό (€)</label><input name="amount" value="{{ form.amount or '' }}" inputmode="decimal" required autofocus></div>
+    <div><label>Ημερομηνία</label><input type="date" name="paid_on" value="{{ form.paid_on or today }}" max="{{ today }}" required></div>
+    <div><label>Τρόπος</label><select name="method">{% for k, v in methods.items() %}<option value="{{ k }}" {{ 'selected' if form.method == k }}>{{ v }}</option>{% endfor %}</select></div>
+    {% if agreement and agreement.pay_model == "prepaid_cycle" %}
+    <div><label>Ώρες που καλύπτει</label><input name="hours" value="{{ form.hours or '' }}" inputmode="decimal" required></div>
+    {% endif %}
+    {% if org %}
+    <div><label>Είδος</label><select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if form.kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Για τον μήνα</label><select name="period">{% for m in months | reverse %}<option value="{{ m.key }}" {{ 'selected' if form.period == m.key }}>{{ m.label }} ({{ m.earned_cents | eur }}, {{ m.status_label | lower }})</option>{% endfor %}</select></div>
+    {% endif %}
+  </div>
+  {% if org %}
+  <label class="inline"><input type="checkbox" name="settles" {{ 'checked' if form.settles }}> Με αυτή την πληρωμή ο μήνας θεωρείται εξοφλημένος</label>
+  <p class="muted small">Ξετσέκαρέ το μόνο αν περιμένεις κι άλλο ποσό για τον ίδιο μήνα. Για δώρα και επιδόματα ο μήνας δεν έχει σημασία.</p>
+  {% endif %}
+  <label>Σημείωση</label><input name="notes" value="{{ form.notes or '' }}">
+  <div class="actions"><button type="submit">Καταχώριση</button><a class="btn ghost" href="{{ back }}">Άκυρο</a></div>
+</form>
+{% endblock %}

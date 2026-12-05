@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% block title %}Εισαγωγή · TeachOS{% endblock %}
+{% block page %}
+<h1>Εισαγωγή μαθητών</h1>
+<div class="card">
+  <p>Ανέβασε CSV ή Excel. Πρώτα βλέπεις προεπισκόπηση και τίποτα δεν αποθηκεύεται πριν το επιβεβαιώσεις.</p>
+  <p><a href="/imports/template.csv">Κατέβασε το πρότυπο αρχείο</a></p>
+  <form method="post" action="/imports/preview" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".csv,.xlsx,.xlsm,.txt" required>
+    <div class="actions"><button type="submit">Προεπισκόπηση</button></div>
+  </form>
+</div>
+<div class="card">
+  <h2>Προηγούμενες εισαγωγές</h2>
+  {% if batches %}
+  <table>
+    <thead><tr><th>Ημερομηνία</th><th>Αρχείο</th><th>Μαθητές</th><th>Κατάσταση</th><th></th></tr></thead>
+    <tbody>
+    {% for b in batches %}
+      <tr>
+        <td>{{ b.created_at | local }}</td><td>{{ b.file_name }}</td><td>{{ b.rows_created }}</td>
+        <td>{{ "Αναιρέθηκε" if b.status == "rolled_back" else "Ενεργή" }}</td>
+        <td>{% if b.status == "committed" %}
+          <form method="post" action="/imports/{{ b.id }}/rollback"><button class="ghost" type="submit">Αναίρεση</button></form>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Καμία εισαγωγή ακόμη.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Κωδικός · TeachOS{% endblock %}
+{% block content %}
+<div class="card login">
+  <h2>TeachOS</h2>
+  <p class="muted">Γράψε τον 6ψήφιο κωδικό από την εφαρμογή στο κινητό σου.</p>
+  <form method="post" action="/login/code">
+    <label for="code">Κωδικός</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus>
+    <label class="inline"><input type="checkbox" name="remember" value="1" checked> Να με θυμάται αυτή η συσκευή για 30 μέρες</label>
+    <p><button type="submit">Σύνδεση</button></p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  <p class="small"><a href="/login">Πίσω</a></p>
+</div>
+{% endblock %}

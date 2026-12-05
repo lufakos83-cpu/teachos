@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Μάθημα · TeachOS{% endblock %}
+{% from "materials/_macros.html" import upload_form, links_list %}
+{% block page %}
+{% set l = lesson %}
+<h1>{{ l.target_name }}</h1>
+{% if l.needs_review %}<div class="flash warn-box">{{ l.review_reason }}</div>{% endif %}
+<div class="card">
+  <dl class="facts">
+    <dt>Πότε</dt><dd>{{ day_title }}, {{ start.strftime('%H:%M') }} έως {{ end.strftime('%H:%M') }}</dd>
+    <dt>Κατάσταση</dt><dd>{{ l.status_label }}{% if l.cancel_reason %} ({{ l.cancel_reason }}){% endif %}</dd>
+    <dt>Διδακτικός χρόνος</dt><dd>{{ teaching | hours }} ώρες</dd>
+    <dt>Αξία</dt><dd>{{ value | eur }}{% if l.status == "cancelled" %} (δεν χρεώνεται){% endif %}</dd>
+    {% if l.agreement %}<dt>Συμφωνία</dt><dd>{{ l.agreement.pay_model_label }}</dd>{% else %}<dt>Συμφωνία</dt><dd class="warn">Δεν βρέθηκε συμφωνία τιμής</dd>{% endif %}
+    <dt>Πηγή</dt><dd>{{ "Google Calendar" if l.source == "google" else "καταχώριση στην εφαρμογή" }}{% if l.calendar_event %} («{{ l.calendar_event.title }}»){% endif %}</dd>
+    {% if l.makeup_for %}<dt>Αναπλήρωση για</dt><dd><a href="/lessons/{{ l.makeup_for.id }}">{{ local(l.makeup_for.start_at).strftime('%d/%m %H:%M') }}</a></dd>{% endif %}
+    {% if made_up_by %}<dt>Αναπληρώθηκε</dt><dd><a href="/lessons/{{ made_up_by.id }}">{{ local(made_up_by.start_at).strftime('%d/%m %H:%M') }}</a></dd>{% endif %}
+  </dl>
+  {% if l.student %}<p><a href="/students/{{ l.student.id }}">Καρτέλα μαθητή</a></p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Σημειώσεις μαθήματος</h2>
+  {% if prev_note %}
+  <div class="prev-note"><span class="muted small">Από το προηγούμενο μάθημα ({{ local(prev_note.lesson.start_at).strftime('%d/%m') }})</span>
+    {% if prev_note.topic %}<p><strong>Κάναμε:</strong> {{ prev_note.topic }}</p>{% endif %}
+    {% if prev_note.homework %}<p><strong>Για αυτή τη φορά:</strong> {{ prev_note.homework }}</p>{% endif %}
+  </div>
+  {% endif %}
+  <form method="post" action="/lessons/{{ l.id }}/action">
+    <input type="hidden" name="action" value="note">
+    <label>Τι κάναμε</label>
+    <textarea name="topic" rows="3" placeholder="π.χ. λεξικά, μέθοδοι get και items, άσκηση με βαθμούς">{{ l.note.topic if l.note else '' }}</textarea>
+    <label>Για την επόμενη φορά</label>
+    <textarea name="homework" rows="2" placeholder="π.χ. ασκήσεις 3 και 4, επανάληψη στις λίστες">{{ l.note.homework if l.note else '' }}</textarea>
+    <div class="actions"><button type="submit">Αποθήκευση σημείωσης</button></div>
+  </form>
+</div>
+
+{% if hw_message %}
+<div class="card" id="send">
+  <h2 class="ch">{{ icon('send') }} Αποστολή εργασίας</h2>
+  <div class="hw-text">{{ hw_message }}</div>
+  {% if sends %}<p class="ok small">Στάλθηκε: {% for x in sends %}{{ channels[x.channel] }} {{ x.sent_at | local }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% else %}<p class="muted small">Δεν έχει σταλεί ακόμη.{% if not lesson.student_id %} Για τμήμα: αντέγραψέ το στην ομάδα σας και πάτα «Το έστειλα αλλιώς».{% endif %}</p>{% endif %}
+  <div class="send-row">
+    <a class="btn" href="/lessons/{{ l.id }}/send/whatsapp">WhatsApp</a>
+    <a class="btn" href="/lessons/{{ l.id }}/send/viber">Viber</a>
+    {% if has_phone %}<a class="btn ghost" href="/lessons/{{ l.id }}/send/sms">SMS</a>{% endif %}
+    {% if lesson.student_id %}<form method="post" action="/lessons/{{ l.id }}/email" style="display:inline"><button type="submit">Σύνοψη με email</button></form>{% endif %}
+    <a class="btn ghost" href="/lessons/{{ l.id }}/send/other">Το έστειλα αλλιώς</a>
+  </div>
+</div>
+{% endif %}
+
+{% if lesson.class_group_id and (syllabus_here or syllabus_next) %}
+<div class="card">
+  <div class="row-between tight"><h2 style="margin:0">Ύλη</h2><a class="small" href="/groups/{{ lesson.class_group_id }}/syllabus">όλη η ύλη</a></div>
+  {% for it in syllabus_here %}<p style="margin:6px 0">✓ {{ it.topic }} <span class="muted">(σε αυτό το μάθημα)</span></p>{% endfor %}
+  {% for it in syllabus_next %}
+  <form method="post" action="/syllabus/{{ it.id }}/done" class="inline-form" style="display:flex;gap:8px;align-items:center;margin:6px 0">
+    <input type="hidden" name="lesson_id" value="{{ lesson.id }}"><input type="hidden" name="back" value="/lessons/{{ lesson.id }}">
+    <span style="flex:1">{{ it.topic }}</span><button class="ghost small-btn" type="submit">έγινε εδώ</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="card">
+  <div class="row-between tight"><h2 style="margin:0">Υλικό μαθήματος</h2>
+  {% if lesson_links %}<form method="post" action="/materials/share" style="margin:0"><input type="hidden" name="lesson_id" value="{{ l.id }}"><input type="hidden" name="back" value="/lessons/{{ l.id }}"><button class="ghost small-btn" type="submit">Λήψη σε άλλον υπολογιστή</button></form>{% endif %}</div>
+  {% if lesson_links %}{{ links_list(lesson_links, '/lessons/' ~ l.id) }}{% else %}<p class="muted small">Κανένα αρχείο σε αυτό το μάθημα.</p>{% endif %}
+  {{ upload_form(material_kinds, lesson_id=l.id, back='/lessons/' ~ l.id, compact=True) }}
+  {% if recent_materials %}
+  <form method="post" action="/materials/attach" class="grid3">
+    <input type="hidden" name="lesson_id" value="{{ l.id }}"><input type="hidden" name="back" value="/lessons/{{ l.id }}">
+    <div><label>Ή από τη βιβλιοθήκη</label><select name="mid" required><option value="">Διάλεξε</option>{% for m in recent_materials %}<option value="{{ m.id }}">{{ m.title }}</option>{% endfor %}</select></div>
+    <div><button class="ghost" type="submit">Σύνδεση</button></div>
+  </form>
+  {% endif %}
+</div>
+
+{% if l.status == "cancelled" and l.cancelled_by %}
+  {% if l.makeup_required and not made_up_by %}
+  <div class="card attention"><p class="warn" style="margin-top:0">Εκκρεμεί αναπλήρωση.</p>
+    <a class="btn" href="/schedule/new?makeup_for={{ l.id }}">Προγραμμάτισε αναπλήρωση στο ημερολόγιο</a>
+    <p class="muted small">Ή, αν την έβαλες ήδη στο ημερολόγιο, άνοιξε το νέο μάθημα και σύνδεσέ το με αυτό.</p></div>
+  {% endif %}
+{% endif %}
+
+{% set ask = l.status == "cancelled" and not l.cancelled_by %}
+<details class="card" {{ 'open' if ask or l.status == 'cancelled' }}>
+  <summary><strong>{{ "Ποιος ακύρωσε;" if ask else ("Ακύρωση" if l.status == "cancelled" else "Ακύρωση μαθήματος") }}</strong></summary>
+  <form method="post" action="/lessons/{{ l.id }}/action">
+    <input type="hidden" name="action" value="cancel">
+    <div class="choice">
+      {% for k, v in cancelled_by.items() %}
+      <label class="inline"><input type="radio" name="by" value="{{ k }}" {{ 'checked' if l.cancelled_by == k }} required> Ακυρώθηκε {{ v }}</label>
+      {% endfor %}
+    </div>
+    <label>Σημείωση (προαιρετικά)</label><input name="reason" value="{{ l.cancel_reason or '' }}">
+    <p class="muted small">Ακύρωση από εμένα σημαίνει υποχρεωτική αναπλήρωση. Ακυρωμένο μάθημα δεν χρεώνεται.</p>
+    <div class="actions"><button type="submit">Αποθήκευση ακύρωσης</button></div>
+  </form>
+</details>
+
+<div class="actions">
+  {% if l.status != "done" %}
+  <form method="post" action="/lessons/{{ l.id }}/action"><input type="hidden" name="action" value="done">
+    <button class="ghost" type="submit">Έγινε κανονικά</button></form>
+  {% endif %}
+  {% if l.needs_review %}
+  <form method="post" action="/lessons/{{ l.id }}/action"><input type="hidden" name="action" value="review_ok">
+    <button class="ghost" type="submit">Είναι σωστό, κλείσε την ειδοποίηση</button></form>
+  {% endif %}
+</div>
+
+{% if candidates or l.makeup_for_id %}
+<div class="card">
+  <h2>Αναπλήρωση</h2>
+  <form method="post" action="/lessons/{{ l.id }}/action" class="grid3">
+    <input type="hidden" name="action" value="makeup">
+    <div><label>Αυτό το μάθημα αναπληρώνει</label>
+      <select name="makeup_for"><option value="">(κανένα)</option>
+        {% if l.makeup_for %}<option value="{{ l.makeup_for.id }}" selected>{{ local(l.makeup_for.start_at).strftime('%d/%m %H:%M') }}</option>{% endif %}
+        {% for c in candidates %}<option value="{{ c.id }}">{{ local(c.start_at).strftime('%d/%m %H:%M') }}</option>{% endfor %}
+      </select></div>
+    <div><button type="submit">Αποθήκευση</button></div>
+  </form>
+</div>
+{% endif %}
+
+<details class="danger-zone"><summary>Δεν ήταν μάθημα</summary>
+  <form method="post" action="/lessons/{{ l.id }}/action">
+    <input type="hidden" name="action" value="delete">
+    <p class="muted">Το γεγονός μένει στο ημερολόγιο, αλλά η εφαρμογή δεν θα το μετράει ως μάθημα.</p>
+    <button class="ghost" type="submit">Αφαίρεση από τα μαθήματα</button>
+  </form>
+</details>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}Νέο μάθημα στο ημερολόγιο · TeachOS{% endblock %}
+{% block page %}
+<h1>{{ "Αναπλήρωση" if makeup else "Νέο μάθημα στο ημερολόγιο" }}</h1>
+{% if makeup %}<p class="muted">Για το μάθημα της {{ local(makeup.start_at).strftime('%d/%m %H:%M') }} ({{ makeup.target_name }}), που ακυρώθηκε {{ makeup.status_label | lower }}.</p>{% endif %}
+{% if not can_write %}
+<div class="flash bad">Η εφαρμογή δεν έχει ακόμη άδεια να γράφει στο Google Calendar. Τρέξε μία φορά στο PowerShell:<br><code>uv run teachos google-connect</code></div>
+{% endif %}
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<form method="post" action="/schedule/new" class="card">
+  {% if makeup %}<input type="hidden" name="makeup_for" value="{{ makeup.id }}">{% endif %}
+  <label>Μαθητής ή τμήμα</label>
+  <select name="target" required {{ 'disabled' if makeup }}>
+    <option value="">Διάλεξε</option>
+    <optgroup label="Μαθητές">{% for st in targets.students %}<option value="s:{{ st.id }}" {{ 'selected' if form.target == 's:' ~ st.id }}>{{ st.full_name }}</option>{% endfor %}</optgroup>
+    <optgroup label="Τμήματα">{% for g in targets.groups %}<option value="g:{{ g.id }}" {{ 'selected' if form.target == 'g:' ~ g.id }}>{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup>
+  </select>
+  {% if makeup %}<input type="hidden" name="target" value="{{ form.target }}">{% endif %}
+  <div class="grid3">
+    <div><label>Ημερομηνία</label><input type="date" name="day" value="{{ form.day or today }}" min="{{ today }}" required></div>
+    <div><label>Ώρα</label><input type="time" name="time" value="{{ form.time or '' }}" required></div>
+    <div><label>Διάρκεια σε ώρες</label><input name="hours" value="{{ form.hours or '1' }}" inputmode="decimal" required></div>
+  </div>
+  {% if conflicts %}
+  <div class="flash warn-box">
+    <strong>Η ώρα πέφτει πάνω σε:</strong>
+    <ul>{% for c in conflicts %}<li>{{ c }}</li>{% endfor %}</ul>
+    <label class="inline"><input type="checkbox" name="allow_conflicts"> Το ξέρω, βάλ' το παρόλα αυτά</label>
+  </div>
+  {% endif %}
+  <p class="muted small">Το γεγονός θα γραφτεί στο Google Calendar με τίτλο το όνομα που έχει ο μαθητής ή το τμήμα στο ημερολόγιο.</p>
+  <div class="actions"><button type="submit" {{ 'disabled' if not can_write }}>Καταχώριση στο ημερολόγιο</button><a class="btn ghost" href="{{ '/lessons/' ~ makeup.id if makeup else '/week' }}">Άκυρο</a></div>
+</form>
+{% endblock %}

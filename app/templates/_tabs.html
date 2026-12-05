@@ -1,0 +1,10 @@
+{% macro tabs(section, current) %}
+{% set sets = {
+  'students': [('/students', 'Μαθητές'), ('/certifications', 'Πιστοποιήσεις')],
+  'materials': [('/materials', 'Αρχεία'), ('/exercises', 'Τράπεζα ασκήσεων')],
+  'orgs': [('/orgs', 'Οργανισμοί'), ('/syllabus', 'Ύλη τμημάτων')],
+  'mail': [('/mail', 'Προς αποστολή'), ('/mail/new', 'Νέο email'), ('/mail/sent', 'Σταλμένα'), ('/mail/settings', 'Ρυθμίσεις και επαφές')],
+  'finance': [('/budget', 'Ο μήνας μου'), ('/budget/sheet', 'Πίνακας μήνα'), ('/finance', 'Μαθήματα'), ('/budget/setup', 'Σταθερά')],
+} %}
+<nav class="tabs">{% for href, label in sets[section] %}<a href="{{ href }}" class="{{ 'on' if href == current }}">{{ label }}</a>{% endfor %}</nav>
+{% endmacro %}

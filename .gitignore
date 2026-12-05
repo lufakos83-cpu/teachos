@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.db
+*.db-wal
+*.db-shm
+*.db.gz
+.secret_key
+
+# Προσωπικά δεδομένα αρχικής φόρτωσης: ποτέ στο git
+seed/
+client_secret*.json

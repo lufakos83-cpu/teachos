@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% from "_icons.html" import icon %}
+{% from "household/_macros.html" import line_row %}
+{% block title %}{{ plan.label }} · Ο μήνας μου · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget") }}
+<div class="row-between">
+  <h1>{{ plan.label }}</h1>
+  <div class="actions" style="margin:0"><a class="btn ghost" href="/budget?m={{ prev }}">‹</a><a class="btn ghost" href="/budget">Τρέχων</a><a class="btn ghost" href="/budget?m={{ next }}">›</a></div>
+</div>
+
+{% if not plan.bills and not plan.incomes %}
+<div class="card attention">
+  <h2 class="ch">{{ icon('wallet') }} Ξεκίνα από εδώ</h2>
+  <p>Πέρασε μία φορά τα σταθερά σου: ενοίκιο, λογαριασμούς, δάνεια, σχολεία, και τι σου δίνει η Μισθός. Μετά η εφαρμογή υπολογίζει μόνη της κάθε μήνα.</p>
+  <div class="actions" style="margin:0"><a class="btn" href="/budget/import">Εισαγωγή από το Excel μου</a><a class="btn ghost" href="/budget/setup">Χειροκίνητα</a></div>
+</div>
+{% endif %}
+
+<div class="hero budget-hero" style="--c: var(--accent)">
+  <div class="hero-top"><span class="eyebrow">Ο στόχος του μήνα</span>
+    <span class="hero-when">χρειάζεσαι {{ plan.needed_cents | eur }}</span></div>
+  {% if plan.gap_cents > 0 %}
+    <div class="hero-title">Λείπουν {{ plan.gap_cents | eur }}</div>
+    <p>{% if plan.hourly_cents %}Περίπου <strong>{{ ('%.1f' | format(plan.hours_needed)) | replace('.', ',') }} ώρες</strong> ιδιαίτερα ακόμη, με μέση αμοιβή {{ plan.hourly_cents | eur }} την ώρα.{% else %}Δεν υπάρχουν αρκετά μαθήματα για να υπολογίσω μέση ωριαία αμοιβή.{% endif %}</p>
+  {% else %}
+    <div class="hero-title">Καλύπτεσαι, με περίσσευμα {{ (-plan.gap_cents) | eur }}</div>
+  {% endif %}
+  {% if plan.uncertain_income_cents %}<p class="small">Δεν υπολογίζω τα {{ plan.uncertain_income_cents | eur }} που αναμένονται από έσοδα που συνήθως αργούν. Αν μπουν, το κενό μικραίνει αντίστοιχα.</p>{% endif %}
+</div>
+
+<div class="kpis">
+  <div class="kpi k1"><span class="kpi-ic">{{ icon('trend') }}</span><span class="kpi-label">Μαθήματα του μήνα</span><span class="kpi-val">{{ plan.teaching_expected_cents | eur }}</span><span class="kpi-sub">πληρώθηκαν {{ plan.teaching_earned_cents | eur }}</span></div>
+  <div class="kpi k2"><span class="kpi-ic">{{ icon('wallet') }}</span><span class="kpi-label">Σίγουρα έσοδα</span><span class="kpi-val">{{ plan.sure_income_cents | eur }}</span><span class="kpi-sub">μαζί με τα μαθήματα</span></div>
+  <div class="kpi k3"><span class="kpi-ic">{{ icon('cal') }}</span><span class="kpi-label">Σταθερά έξοδα</span><span class="kpi-val">{{ plan.bills_total | eur }}</span><span class="kpi-sub">ανοιχτά {{ plan.bills_open | eur }}</span></div>
+  <div class="kpi k4"><span class="kpi-ic">{{ icon('money') }}</span><span class="kpi-label">Ξόδεψες</span><span class="kpi-val">{{ plan.spent_total | eur }}</span><span class="kpi-sub">μη σταθερά: μ.ό. {{ plan.variable_avg_cents | eur }}/μήνα</span></div>
+</div>
+
+{% if plan.arrears %}
+<div class="card attention">
+  <h2 class="ch">{{ icon('alert') }} Σου χρωστάνε</h2>
+  {% for a in plan.arrears %}
+  <p style="margin:4px 0"><strong>{{ a.item.name }}</strong>: {{ a.total_cents | eur }} συνολικά</p>
+  {% for ln in a.lines %}
+  <form method="post" action="/budget/pay" class="arrear">
+    <input type="hidden" name="recurring_id" value="{{ ln.item.id }}"><input type="hidden" name="period" value="{{ ln.key }}">
+    <input type="hidden" name="back" value="/budget?m={{ plan.key }}">
+    <span>{{ ln.key | month_name }}: <strong>{{ ln.remaining_cents | eur }}</strong>{% if ln.paid_cents %} <span class="muted small">(έχουν μπει {{ ln.paid_cents | eur }})</span>{% endif %}</span>
+    <input name="amount" value="{{ '%.2f' | format(ln.remaining_cents / 100) | replace('.', ',') }}" inputmode="decimal" class="narrow" style="max-width:100px">
+    <input type="date" name="on_date" value="{{ today }}" style="max-width:150px">
+    <button class="small-btn" type="submit">Μπήκε</button>
+  </form>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card">
+    <h2 class="ch">{{ icon('cal') }} Λογαριασμοί του μήνα</h2>
+    {% for ln in plan.bills %}{{ line_row(ln) }}{% else %}<p class="muted">Κανένα σταθερό έξοδο αυτόν τον μήνα.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2 class="ch">{{ icon('trend') }} Σταθερά έσοδα</h2>
+    {% for ln in plan.incomes %}{{ line_row(ln) }}{% else %}<p class="muted">Πρόσθεσε τη Μισθός στα σταθερά έσοδα.</p>{% endfor %}
+    {% if income_items %}
+    <details class="bulk" {{ 'open' if not plan.incomes }}><summary><strong>+ Καταχώριση εσόδου</strong> <span class="muted small">(π.χ. επιπλέον πληρωμή ή για άλλον μήνα)</span></summary>
+    <form method="post" action="/budget/pay" class="grid3">
+      <input type="hidden" name="back" value="/budget?m={{ plan.key }}">
+      <div><label>Από</label><select name="recurring_id">{% for i in income_items %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></div>
+      <div><label>Για τον μήνα</label><select name="period">{% for k in period_choices %}<option value="{{ k }}" {{ 'selected' if k == plan.key }}>{{ k | month_name }}</option>{% endfor %}</select></div>
+      <div><label>Ποσό €</label><input name="amount" inputmode="decimal" required></div>
+      <div><label>Ημερομηνία</label><input type="date" name="on_date" value="{{ today }}"></div>
+      <div><button type="submit">Μπήκε</button></div>
+    </form>
+    <p class="muted small">Για έσοδα από μαθήματα: Οικονομικά → Μαθήματα → «Νέα πληρωμή». Για κάτι έκτακτο: «Νέα κίνηση» πιο κάτω, με «Έσοδο».</p>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="ch">{{ icon('money') }} Νέα κίνηση</h2>
+  <form method="post" action="/budget/tx" class="grid3">
+    <input type="hidden" name="back" value="/budget?m={{ plan.key }}">
+    <div><label>Είδος</label><div class="seg"><label><input type="radio" name="kind" value="expense" checked> Έξοδο</label><label><input type="radio" name="kind" value="income"> Έσοδο</label></div></div>
+    <div><label>Ποσό €</label><input name="amount" inputmode="decimal" required placeholder="π.χ. 42,50"></div>
+    <div><label>Κατηγορία</label><select name="category_id" id="txcat">
+      <optgroup label="Έξοδα">{% for c in expense_cats %}<option value="{{ c.id }}" data-kind="expense">{{ c.name }}</option>{% endfor %}</optgroup>
+      <optgroup label="Έσοδα">{% for c in income_cats %}<option value="{{ c.id }}" data-kind="income">{{ c.name }}</option>{% endfor %}</optgroup></select></div>
+    <div><label>Περιγραφή</label><input name="description" placeholder="π.χ. σούπερ μάρκετ"></div>
+    <div><label>Ημερομηνία</label><input type="date" name="on_date" value="{{ today }}"></div>
+    <div><button type="submit">Καταχώριση</button></div>
+  </form>
+</div>
+
+{% if cats %}
+<div class="card">
+  <h2>Πού πήγαν τα χρήματα</h2>
+  {% for name, color, v in cats %}
+  <div class="catbar"><span class="cb-name">{{ name }}</span><span class="cb-track"><span style="width: {{ (100 * v / cat_max) | round }}%; background: {{ color }}"></span></span><strong>{{ v | eur }}</strong></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% set txs = plan.extra_expenses + plan.extra_incomes %}
+{% if txs %}
+<div class="card">
+  <h2>Κινήσεις του μήνα</h2>
+  <ul class="plain">{% for t in txs | sort(attribute='on_date', reverse=True) %}
+    <li class="pay-row"><span><span class="dot" style="background: {{ t.category.color if t.category else '#94a3b8' }}"></span>{{ t.description or (t.category.name if t.category else '') }}<br><span class="muted small">{{ t.on_date | ddmmyyyy }} · {{ t.category.name if t.category else 'Χωρίς κατηγορία' }}</span></span>
+      <span><strong class="{{ 'ok' if t.kind == 'income' }}">{{ '+' if t.kind == 'income' }}{{ t.amount_cents | eur }}</strong>
+      <form method="post" action="/budget/tx/{{ t.id }}/void" style="display:inline"><input type="hidden" name="back" value="/budget?m={{ plan.key }}"><button class="ghost small-btn" type="submit" title="ακύρωση">×</button></form></span></li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+<script>
+  (function () {
+    const sel = document.getElementById("txcat");
+    function show(kind) {
+      for (const g of sel.querySelectorAll("optgroup")) {
+        const on = g.querySelector("option").dataset.kind === kind;
+        g.hidden = !on; g.disabled = !on;
+      }
+      const first = sel.querySelector(`option[data-kind="${kind}"]`);
+      if (first && sel.selectedOptions[0].dataset.kind !== kind) sel.value = first.value;
+    }
+    for (const r of document.querySelectorAll('input[name="kind"]')) r.addEventListener("change", () => show(r.value));
+    show("expense");
+  })();
+</script>
+{% endblock %}
+

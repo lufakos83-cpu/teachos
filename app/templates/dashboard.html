@@ -1,0 +1,123 @@
+{% extends "layout.html" %}
+{% from "schedule/_macros.html" import entry_row, google_line %}
+{% from "_icons.html" import icon %}
+{% block title %}Σήμερα · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <div><p class="eyebrow">{{ greeting }}, Κωνσταντίνε</p><h1>{{ today_title }}</h1></div>
+  {% if google.connected %}
+  <form method="post" action="/sync"><input type="hidden" name="back" value="/">
+    <button class="iconbtn" type="submit" title="Ενημέρωση ημερολογίου">{{ icon('sync') }}</button></form>
+  {% endif %}
+</div>
+
+{% if next %}
+{% set l = next.lesson %}
+<a class="hero" href="/lessons/{{ l.id }}" style="--c: {{ l.agreement.activity.color if l.agreement else 'var(--accent)' }}">
+  <div class="hero-top">
+    <span class="eyebrow">{{ "Τώρα" if next.running else "Επόμενο μάθημα" }}</span>
+    <span class="hero-when">{{ icon('clock') }} {{ next.start.strftime('%H:%M') }} έως {{ next.end.strftime('%H:%M') }} · {{ "σε εξέλιξη" if next.running else next.until }}</span>
+  </div>
+  <div class="hero-title">{{ l.target_name }}</div>
+  {% if next.pay %}<div class="hero-pay">Πληρώνει σήμερα: {{ next.pay | eur }}</div>{% endif %}
+  <div class="hero-grid">
+    <div>
+      <span class="hero-label">{{ icon('note') }} Την προηγούμενη φορά{% if next.prev_start %} ({{ next.prev_start.strftime('%d/%m') }}){% endif %}</span>
+      {% if next.note and next.note.topic %}<p>{{ next.note.topic }}</p>{% else %}<p class="muted">Δεν υπάρχει σημείωση.</p>{% endif %}
+      {% if next.note and next.note.homework %}<p><strong>Για σήμερα:</strong> {{ next.note.homework }}</p>{% endif %}
+    </div>
+    {% if next.goals %}
+    <div>
+      <span class="hero-label">{{ icon('target') }} Στόχος</span>
+      <p>{% for g in next.goals %}{{ g.title }} <span class="muted">({{ g.status_label | lower }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    </div>
+    {% endif %}
+  </div>
+</a>
+{% endif %}
+
+{% from "reminders/_item.html" import item %}
+{% if rb.overdue or rb.today %}
+<div class="card attention">
+  <div class="row-between tight"><h2 class="ch" style="margin:0">{{ icon('alarm') }} Υπενθυμίσεις</h2><a class="small" href="/reminders">όλες</a></div>
+  {% for r in rb.overdue %}{{ item(r, rem_label, back='/', late=True) }}{% endfor %}
+  {% for r in rb.today %}{{ item(r, rem_label, back='/') }}{% endfor %}
+</div>
+{% endif %}
+
+<div class="kpis">
+  <div class="kpi k1"><span class="kpi-ic">{{ icon('clock') }}</span><span class="kpi-label">Σήμερα</span><span class="kpi-val">{{ kpi.today.value_cents | eur }}</span><span class="kpi-sub">{% set n = kpi.today.lessons - kpi.today.cancelled %}{{ n }} {{ 'μάθημα' if n == 1 else 'μαθήματα' }}</span></div>
+  <div class="kpi k2"><span class="kpi-ic">{{ icon('cal') }}</span><span class="kpi-label">Εβδομάδα</span><span class="kpi-val">{{ kpi.week.value_cents | eur }}</span><span class="kpi-sub">{{ kpi.week.teaching_minutes | hours }} ώρες</span></div>
+  <div class="kpi k3"><span class="kpi-ic">{{ icon('trend') }}</span><span class="kpi-label">{{ kpi.month_label.split(' ')[0] }}</span><span class="kpi-val">{{ kpi.month_earned | eur }}</span><span class="kpi-sub">εκτίμηση {{ kpi.month_expected | eur }} · μπήκαν {{ kpi.month_received | eur }}</span></div>
+  <a class="kpi k4" href="/finance"><span class="kpi-ic">{{ icon('wallet') }}</span><span class="kpi-label">Αναμένονται</span><span class="kpi-val {{ 'warn' if kpi.owed }}">{{ kpi.owed | eur }}</span><span class="kpi-sub">{{ money.students_due | length + money.org_due | length }} πληρωμές</span></a>
+</div>
+
+{% if money.students_due or money.org_due or money.needs_start %}
+<div class="card attention">
+  <h2 class="ch">{{ icon('wallet') }} Πληρωμές</h2>
+  <ul class="plain">
+  {% for b in money.students_due %}
+    <li class="pay-row"><span><strong>{{ b.agreement.student.full_name }}</strong><br>
+      <span class="muted small">{{ b.summary }}{% if b.next_lesson %} · μάθημα {{ b.next_lesson.start_at | utclocal }}{% endif %}</span></span>
+      <span><strong>{{ b.due_amount_cents | eur }}</strong> <a class="btn small-btn" href="/payments/new?agreement={{ b.agreement.id }}">Πληρώθηκα</a></span></li>
+  {% endfor %}
+  {% for org, m in money.org_due %}
+    <li class="pay-row"><span><strong>{{ org.name }}</strong> · {{ m.label }}<br>
+      <span class="muted small">{{ m.status_label }} · πληρωμή {{ m.due_from.day }} έως {{ m.due_to.day }}/{{ m.due_to.month }}</span></span>
+      <span><strong>{{ m.remaining_cents | eur }}</strong> <a class="btn small-btn" href="/payments/new?org={{ org.id }}&period={{ m.key }}">Πληρώθηκα</a></span></li>
+  {% endfor %}
+  {% if money.needs_start %}
+    <li><a href="/finance/start">Συμπλήρωσε το αρχικό υπόλοιπο ({{ money.needs_start }})</a></li>
+  {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% set a = attention %}
+{% if a.review or a.makeups or a.unmatched or a.no_agreement %}
+<div class="card attention">
+  <h2 class="ch">{{ icon('alert') }} Θέλουν απόφαση</h2>
+  <ul class="plain">
+  {% for l in a.review[:8] %}
+    <li><a href="/lessons/{{ l.id }}">{{ l.target_name }}, {{ l.start_at | utclocal }}</a><br><span class="muted small">{{ l.review_reason }}</span></li>
+  {% endfor %}
+  {% if a.review | length > 8 %}<li class="muted small">και άλλα {{ a.review | length - 8 }}</li>{% endif %}
+  {% for l in a.makeups %}
+    <li class="pay-row"><span><a href="/lessons/{{ l.id }}">Αναπλήρωση για {{ l.target_name }}</a><br><span class="muted small">ακυρώθηκε από εμένα στις {{ l.start_at | utclocal }}</span></span>
+      <a class="btn small-btn" href="/schedule/new?makeup_for={{ l.id }}">Προγραμμάτισε</a></li>
+  {% endfor %}
+  {% if a.unmatched %}
+    <li><a href="/calendar/titles">{% if a.unmatched | length == 1 %}Ένας τίτλος{% else %}{{ a.unmatched | length }} τίτλοι{% endif %} στο ημερολόγιο που δεν αναγνωρίζω</a><br>
+      <span class="muted small">{% for u in a.unmatched[:5] %}«{{ u.title }}»{% if not loop.last %}, {% endif %}{% endfor %}</span></li>
+  {% endif %}
+  {% for l in a.no_agreement[:3] %}
+    <li><a href="/lessons/{{ l.id }}">{{ l.target_name }}: μάθημα χωρίς συμφωνία τιμής</a></li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card">
+    <h2 class="ch">{{ icon('clock') }} Σήμερα</h2>
+    {% if today_items %}<ul class="entries">{% for e in today_items %}{{ entry_row(e, pay_due) }}{% endfor %}</ul>
+    {% else %}<p class="muted">Τίποτα στο ημερολόγιο για σήμερα.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 class="ch">{{ icon('cal') }} {{ tomorrow_title }}</h2>
+    {% if tomorrow_items %}<ul class="entries">{% for e in tomorrow_items %}{{ entry_row(e, pay_due) }}{% endfor %}</ul>
+    {% else %}<p class="muted">Τίποτα ακόμη.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card system">
+  <p class="small">{{ google_line(google) }}</p>
+  {% if health.last_ok_at %}
+    <p class="small {{ 'bad' if health.is_stale else 'muted' }}">Τελευταίο επιτυχημένο backup: {{ health.last_ok_at | local }}{% if health.is_stale %} (πάνω από 36 ώρες){% endif %}</p>
+  {% else %}<p class="bad small">Δεν υπάρχει ακόμη backup.</p>{% endif %}
+  <form method="post" action="/backup"><button class="ghost small-btn" type="submit">Backup τώρα</button></form>
+  <p class="small theme-pick">{{ icon('palette') }} Εμφάνιση:
+    {% for key, label in themes.items() %}<a href="/theme/{{ key }}?back=/" class="{{ 'on' if key == theme }}">{{ label }}</a>{% endfor %}</p>
+  <p class="muted small">Έκδοση {{ version }} · {{ user.username }}</p>
+</div>
+{% endblock %}

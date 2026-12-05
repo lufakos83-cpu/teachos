@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% block title %}Νέο μάθημα · TeachOS{% endblock %}
+{% block page %}
+<h1>Μάθημα εκτός ημερολογίου</h1>
+<p class="muted">Για μαθήματα που δεν είναι στο Google Calendar, π.χ. παλιά μαθήματα για το ιστορικό.</p>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<form method="post" class="card">
+  <label>Μαθητής ή τμήμα</label>
+  <select name="target" required>
+    <option value="">Διάλεξε</option>
+    <optgroup label="Μαθητές">{% for st in targets.students %}<option value="s:{{ st.id }}" {{ 'selected' if form.target == 's:' ~ st.id }}>{{ st.full_name }}</option>{% endfor %}</optgroup>
+    <optgroup label="Τμήματα">{% for g in targets.groups %}<option value="g:{{ g.id }}" {{ 'selected' if form.target == 'g:' ~ g.id }}>{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup>
+  </select>
+  <div class="grid3">
+    <div><label>Ημερομηνία</label><input type="date" name="day" value="{{ form.day or today }}" required></div>
+    <div><label>Ώρα</label><input type="time" name="time" value="{{ form.time or '' }}" required></div>
+    <div><label>Διάρκεια σε ώρες</label><input name="hours" value="{{ form.hours or '1' }}" inputmode="decimal" required></div>
+  </div>
+  <label>Σημείωση</label><input name="notes" value="{{ form.notes or '' }}">
+  <div class="actions"><button type="submit">Καταχώριση</button><a class="btn ghost" href="/week">Άκυρο</a></div>
+</form>
+{% endblock %}

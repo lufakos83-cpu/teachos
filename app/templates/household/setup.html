@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Σταθερά και κατηγορίες · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/setup") }}
+<h1>Σταθερά έξοδα και έσοδα</h1>
+<p class="muted">Ό,τι πληρώνεις ή εισπράττεις τακτικά. Για τους λογαριασμούς που αλλάζουν ποσό (ρεύμα, νερό), βάλε ένα κατά προσέγγιση ποσό και τσέκαρε «μεταβλητό».</p>
+
+{% for kind, label in [('expense', 'Έξοδα'), ('income', 'Έσοδα')] %}
+<div class="card">
+  <h2>{{ label }}</h2>
+  {% set rows = items | selectattr('kind', 'equalto', kind) | list %}
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Τι</th><th>Ποσό</th><th>Πότε</th><th></th></tr></thead>
+    <tbody>{% for i in rows %}
+      <tr><td><strong>{{ i.name }}</strong>{% if i.category %}<br><span class="muted small">{{ i.category.name }}</span>{% endif %}{% if not i.reliable %} <span class="tag warn">αργεί συνήθως</span>{% endif %}</td>
+        <td>{{ i.amount_cents | eur }}{% if i.variable %} <span class="muted small">περίπου</span>{% endif %}</td>
+        <td>{{ freqs[i.every_months] }}, στις {{ i.due_day }}<br><span class="muted small">από {{ i.start_month[5:] }}/{{ i.start_month[:4] }}{% if i.end_month %} έως {{ i.end_month[5:] }}/{{ i.end_month[:4] }}{% endif %}</span></td>
+        <td class="nowrap"><a class="btn ghost small-btn" href="/budget/setup?edit={{ i.id }}#form">Αλλαγή</a>
+          <form method="post" action="/budget/recurring/{{ i.id }}/archive" style="display:inline"><button class="ghost small-btn" type="submit" onclick="return confirm('Αφαίρεση;')">×</button></form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">Τίποτα ακόμη.</p>{% endif %}
+</div>
+{% endfor %}
+
+<form method="post" action="/budget/recurring" class="card" id="form">
+  <h2>{{ 'Αλλαγή: ' ~ edit.name if edit else 'Νέο σταθερό' }}</h2>
+  {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="grid3">
+    <div><label>Είδος</label><select name="kind" id="rkind"><option value="expense" {{ 'selected' if not edit or edit.kind == 'expense' }}>Έξοδο</option><option value="income" {{ 'selected' if edit and edit.kind == 'income' }}>Έσοδο</option></select></div>
+    <div><label>Όνομα</label><input name="name" required value="{{ edit.name if edit else '' }}" placeholder="π.χ. Ενοίκιο, ΔΕΗ, Μισθός"></div>
+    <div><label>Ποσό €</label><input name="amount" required inputmode="decimal" value="{{ ('%.2f' | format(edit.amount_cents / 100) | replace('.', ',')) if edit else '' }}"></div>
+    <div><label>Κατηγορία</label><select name="category_id">
+      <option value="">Καμία</option>
+      <optgroup label="Έξοδα">{% for c in expense_cats %}<option value="{{ c.id }}" {{ 'selected' if edit and edit.category_id == c.id }}>{{ c.name }}</option>{% endfor %}</optgroup>
+      <optgroup label="Έσοδα">{% for c in income_cats %}<option value="{{ c.id }}" {{ 'selected' if edit and edit.category_id == c.id }}>{{ c.name }}</option>{% endfor %}</optgroup></select></div>
+    <div><label>Συχνότητα</label><select name="every_months">{% for k, v in freqs.items() %}<option value="{{ k }}" {{ 'selected' if (edit and edit.every_months == k) or (not edit and k == 1) }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Ημέρα του μήνα</label><input name="due_day" inputmode="numeric" value="{{ edit.due_day if edit else 1 }}"></div>
+    <div><label>Από μήνα</label><input type="month" name="start_month" value="{{ edit.start_month if edit else this_month }}"></div>
+    <div><label>Έως μήνα (προαιρετικά)</label><input type="month" name="end_month" value="{{ edit.end_month or '' if edit else '' }}"></div>
+  </div>
+  <label class="inline"><input type="checkbox" name="variable" value="1" {{ 'checked' if edit and edit.variable }}> Μεταβλητό ποσό (π.χ. ρεύμα)</label><br>
+  <label class="inline"><input type="checkbox" name="unreliable" value="1" {{ 'checked' if edit and not edit.reliable }}> Έσοδο που συνήθως αργεί: να μην το υπολογίζει ως σίγουρο</label>
+  <label>Σημειώσεις</label><input name="notes" value="{{ edit.notes or '' if edit else '' }}">
+  <div class="actions"><button type="submit">Αποθήκευση</button>{% if edit %}<a class="btn ghost" href="/budget/setup">Άκυρο</a>{% endif %}</div>
+</form>
+
+<div class="two-col">
+  <form method="post" action="/budget/savings" class="card">
+    <h2>Στόχος αποταμίευσης</h2>
+    <p class="muted small">Πόσα θέλεις να περισσεύουν κάθε μήνα. Μπαίνει στον υπολογισμό «πόσα μαθήματα χρειάζομαι».</p>
+    <div class="grid3"><div><label>€ τον μήνα</label><input name="amount" inputmode="decimal" value="{{ '%.2f' | format(savings / 100) | replace('.', ',') }}"></div><div><button type="submit">Αποθήκευση</button></div></div>
+  </form>
+  <form method="post" action="/budget/categories" class="card">
+    <h2>Κατηγορίες</h2>
+    <p class="small">{% for c in expense_cats + income_cats %}<span class="tag"><span class="dot" style="background: {{ c.color }}"></span>{{ c.name }}</span> {% endfor %}</p>
+    <div class="grid3"><div><label>Νέα κατηγορία</label><input name="name" required></div>
+      <div><label>Είδος</label><select name="kind"><option value="expense">Έξοδο</option><option value="income">Έσοδο</option></select></div>
+      <div><button type="submit">Προσθήκη</button></div></div>
+  </form>
+</div>
+<form method="post" action="/budget/claude" class="card" id="claude">
+  <h2>Πρόσβαση του Claude</h2>
+  <label class="inline"><input type="checkbox" name="on" value="1" {{ 'checked' if claude_on }} onchange="this.form.submit()"> Το Claude βλέπει τα προσωπικά οικονομικά (πίνακας μήνα, σταθερά, κινήσεις)</label>
+  <p class="muted small">Μόνο ανάγνωση: το Claude δεν περνά, δεν αλλάζει και δεν ακυρώνει πληρωμές. Μπορεί να σου στείλει τον πίνακα του μήνα με email όταν του το ζητήσεις. Το ξεκλειδώνεις όποτε θέλεις.</p>
+  <noscript><button type="submit">Αποθήκευση</button></noscript>
+</form>
+{% endblock %}

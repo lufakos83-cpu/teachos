@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% from "finance/_chart.html" import income_chart %}
+{% from "finance/_status.html" import month_badge %}
+{% block title %}Οικονομικά · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/finance") }}
+<div class="row-between">
+  <h1>Οικονομικά</h1>
+  <div class="actions" style="margin:0">
+    <a class="btn ghost" href="/finance/payments">Πληρωμές μήνα</a>
+    <a class="btn ghost" href="/finance/start">Αρχικό υπόλοιπο</a>
+  </div>
+</div>
+
+{% set a = attention %}
+{% if a.needs_start %}
+<div class="card attention">
+  <h2>Ξεκίνα από εδώ</h2>
+  <p>Για να ξέρω ποιος χρωστάει, χρειάζομαι το αρχικό υπόλοιπο για
+    {% if a.needs_start_students %}{{ a.needs_start_students | length }} μαθητές{% endif %}{% if a.needs_start_students and a.needs_start_orgs %} και {% endif %}{% if a.needs_start_orgs %}{{ a.needs_start_orgs | length }} οργανισμούς{% endif %}.
+    Μέχρι τότε δεν δείχνω χρέη γι' αυτούς.</p>
+  <a class="btn" href="/finance/start">Συμπλήρωση αρχικού υπολοίπου</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Ποιοι πληρώνουν</h2>
+  {% if a.students_due or a.org_due %}
+  <ul class="plain">
+    {% for b in a.students_due %}
+    <li class="pay-row">
+      <span><strong><a href="/students/{{ b.agreement.student_id }}">{{ b.agreement.student.full_name }}</a></strong>
+        <br><span class="muted">{{ b.summary }}{% if b.next_lesson %} · επόμενο μάθημα {{ local(b.next_lesson.start_at).strftime('%d/%m %H:%M') }}{% endif %}</span></span>
+      <span class="nowrap"><strong>{{ b.due_amount_cents | eur }}</strong>
+        <a class="btn small-btn" href="/payments/new?agreement={{ b.agreement.id }}&back=/finance">Πληρώθηκα</a></span>
+    </li>
+    {% endfor %}
+    {% for org, m in a.org_due %}
+    <li class="pay-row">
+      <span><strong>{{ org.name }}</strong> · {{ m.label }} {{ month_badge(m) }}
+        <br><span class="muted">πληρωμή {{ m.due_from.day }} έως {{ m.due_to.day }}/{{ m.due_to.month }}</span></span>
+      <span class="nowrap"><strong>{{ m.remaining_cents | eur }}</strong>
+        <a class="btn small-btn" href="/payments/new?org={{ org.id }}&period={{ m.key }}&back=/finance">Πληρώθηκα</a></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Κανείς δεν χρωστάει αυτή τη στιγμή.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Έσοδα τελευταίων μηνών</h2>
+  {{ income_chart(chart) }}
+  <div class="table-wrap">
+  <table class="compact-table">
+    <thead><tr><th>Μήνας</th><th>Ώρες</th><th>Αξία μαθημάτων</th><th>Εισπράξεις</th></tr></thead>
+    <tbody>{% for r in chart.rows | reverse %}
+      <tr><td><a href="/finance/payments?month={{ r.key }}">{{ r.label }}</a></td><td>{{ r.teaching_minutes | hours }}</td><td>{{ r.earned_total | eur }}</td><td>{{ r.received_total | eur }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</div>
+
+{% for o in orgs %}
+<div class="card">
+  <div class="row-between tight">
+    <h2 style="margin:0"><span class="dot" style="background: {{ o.org.activity.color }}"></span>{{ o.org.name }}</h2>
+    {% if not o.needs_start %}<a class="btn ghost small-btn" href="/payments/new?org={{ o.org.id }}&back=/finance">Πληρωμή</a>{% endif %}
+  </div>
+  {% if o.needs_start %}<p class="muted">Χρειάζεται αρχικό υπόλοιπο.</p>
+  {% elif not o.months %}<p class="muted">Δεν υπάρχουν μαθήματα ακόμη.</p>
+  {% else %}
+  <ul class="plain">{% for m in o.months %}
+    <li class="pay-row">
+      <span><strong>{{ m.label }}</strong> {{ month_badge(m) }}<br>
+        <span class="muted small">{{ m.teaching_minutes | hours }} ώρες{% if m.paid_cents %} · πληρώθηκαν {{ m.paid_cents | eur }}{% endif %}{% if m.status == 'open' and m.expected_cents != m.earned_cents %} · εκτίμηση μήνα {{ m.expected_cents | eur }}{% endif %}{% if m.status in ('waiting','due','late') %} · πληρωμή {{ m.due_from.day }} έως {{ m.due_to.day }}/{{ m.due_to.month }}{% endif %}</span></span>
+      <span class="amount-col"><strong>{{ m.earned_cents | eur }}</strong></span>
+    </li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if o.bonuses %}<p class="muted small">Δώρα/επιδόματα: {% for p in o.bonuses %}{{ p.paid_on | ddmmyyyy }} {{ p.amount_cents | eur }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% endfor %}
+
+<div class="card">
+  <h2>Μαθητές</h2>
+  <div class="table-wrap">
+  <table class="compact-table">
+    <tbody>{% for b in balances %}
+      <tr class="{{ 'row-due' if b.payment_due }}"><td><a href="/students/{{ b.agreement.student_id }}">{{ b.agreement.student.full_name }}</a></td>
+        <td>{{ b.summary }}</td>
+        <td class="nowrap">{% if not b.needs_start %}<a href="/payments/new?agreement={{ b.agreement.id }}&back=/finance">Πληρωμή</a>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

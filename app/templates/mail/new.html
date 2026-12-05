@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Νέο email · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("mail", "/mail/new") }}
+<h1>Νέο email</h1>
+<form method="post" action="/mail/new" class="card" enctype="multipart/form-data">
+  <label>Προς</label>
+  <select name="to" id="to" onchange="document.getElementById('other').style.display = this.value === 'other' ? '' : 'none'">
+    {% for r in recipients %}<option value="{{ r.ref }}" {{ 'selected' if r.ref == to }}>{{ r.label }}</option>{% endfor %}
+    <option value="other" {{ 'selected' if not recipients }}>Άλλη διεύθυνση…</option>
+  </select>
+  <input name="other" id="other" type="email" placeholder="email@example.com" style="{{ '' if not recipients else 'display:none' }}">
+  <p class="muted small">Εδώ εμφανίζονται οι επαφές σου και οι μαθητές ή κηδεμόνες που έχουν email. <a href="/mail/settings#contacts">Προσθήκη επαφής</a></p>
+  <label>Θέμα</label><input name="subject" required>
+  <label>Κείμενο</label><textarea name="body" rows="10" required>
+
+
+{{ cfg.signature }}</textarea>
+  <div class="two-col">
+    <div><label>Συνημμένα από τον υπολογιστή ή το κινητό</label><input type="file" name="files" multiple></div>
+    <div><label>Συνημμένα από το Υλικό</label>
+      <select name="material_id" multiple size="5">{% for x in materials %}<option value="{{ x.id }}">{{ x.title }} · {{ x.file_name }}</option>{% endfor %}</select>
+      <p class="muted small">Με Ctrl διαλέγεις πολλά. Έως 24 MB συνολικά.</p></div>
+  </div>
+  <div class="actions">
+    <button type="submit" name="action" value="send">Αποστολή τώρα</button>
+    <button class="ghost" type="submit" name="action" value="draft">Στα «Προς αποστολή»</button>
+  </div>
+</form>
+{% endblock %}

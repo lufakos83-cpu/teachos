@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}Ασφάλεια · TeachOS{% endblock %}
+{% block page %}
+<h1>Ασφάλεια σύνδεσης</h1>
+{% if enabled %}
+<div class="card">
+  <h2>Κωδικός από το κινητό <span class="tag ok">ενεργός</span></h2>
+  <p>Στη σύνδεση, μετά τον κωδικό σου, ζητείται και ο 6ψήφιος κωδικός από την εφαρμογή (π.χ. Google Authenticator). Οι συσκευές που επιλέγεις «να με θυμάται» δεν τον ζητούν για 30 μέρες.</p>
+  <form method="post" action="/security/disable" class="grid3">
+    <div><label>Τρέχων κωδικός για απενεργοποίηση</label><input name="code" inputmode="numeric" maxlength="7" required></div>
+    <div><button class="ghost" type="submit">Απενεργοποίηση</button></div>
+  </form>
+</div>
+{% else %}
+<div class="card {{ 'warn-card' if server }}">
+  <h2>Κωδικός από το κινητό</h2>
+  {% if server %}<p><strong>Η εφαρμογή είναι στο internet: ενεργοποίησέ το.</strong></p>{% endif %}
+  <ol>
+    <li>Εγκατάστησε στο κινητό το <strong>Google Authenticator</strong> (ή Microsoft Authenticator).</li>
+    <li>Πάτα <strong>+</strong> → <strong>Σάρωση κωδικού QR</strong> και σκάναρε αυτόν τον κωδικό.</li>
+    <li>Γράψε εδώ τον 6ψήφιο κωδικό που εμφανίζεται και πάτα Ενεργοποίηση.</li>
+  </ol>
+  <div class="qr">{{ qr | safe }}</div>
+  <p class="muted small">Αν δεν σκανάρεται, πρόσθεσε χειροκίνητα το κλειδί: <code>{{ pending }}</code></p>
+  <form method="post" action="/security/enable" class="grid3">
+    <div><label>Κωδικός από την εφαρμογή</label><input name="code" inputmode="numeric" maxlength="7" required></div>
+    <div><button type="submit">Ενεργοποίηση</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

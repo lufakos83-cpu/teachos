@@ -1,0 +1,5 @@
+{% macro badge(r) %}<span class="tag rd-{{ r.level }}">{{ r.label }}</span>{% endmacro %}
+{% macro score_chips(r) %}
+<div class="scores">{% for p in r.scores[-6:] %}<span class="{{ 'low' if p.score_pct < r.pass_pct }}" title="{{ p.source }} · {{ p.taken_on | ddmmyyyy }}">{{ p.score_pct }}%</span>{% endfor %}</div>
+{% endmacro %}
+{% macro when(r) %}{% if r.exam_date %}{{ r.exam_date | ddmmyyyy }}{% if r.days_left is not none and r.days_left >= 0 %} <span class="muted">(σε {{ r.days_left }} μέρες)</span>{% elif r.days_left is not none %} <span class="muted">(πέρασε)</span>{% endif %}{% else %}<span class="muted">χωρίς ημερομηνία</span>{% endif %}{% endmacro %}

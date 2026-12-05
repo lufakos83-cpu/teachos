@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% block title %}{{ ex.title }} · Τράπεζα ασκήσεων · TeachOS{% endblock %}
+{% block page %}
+<p class="eyebrow"><a href="/exercises">Τράπεζα ασκήσεων</a> · <a href="/exercises?subject={{ (ex.subject.name if ex.subject else '-') | urlencode }}">{{ ex.subject.name if ex.subject else 'Χωρίς κατηγορία' }}</a></p>
+<h1>{{ ex.title }} {% if ex.archived_at %}<span class="tag">αρχείο</span>{% endif %}</h1>
+<div class="card">
+  <p><span class="tag">{{ ex.difficulty_label }}</span> {% if ex.topic %}<span class="tag">{{ ex.topic }}</span>{% endif %}
+    {% if ex.subject %}<span class="muted">{{ ex.subject.name }}</span>{% endif %}
+    {% if ex.created_by == 'agent' %}<span class="tag">από Claude</span>{% endif %}</p>
+  <h3>Εκφώνηση</h3><div class="ex-body">{{ ex.body }}</div>
+  {% if ex.solution %}<details class="inline-details"><summary>Λύση</summary><div class="ex-body">{{ ex.solution }}</div></details>{% endif %}
+  {% if ex.source_material %}<p class="muted">Από το υλικό: <a href="/materials/{{ ex.source_material.id }}">{{ ex.source_material.title }}</a></p>{% endif %}
+</div>
+<div class="card">
+  <h2>Σε ποιον δόθηκε</h2>
+  {% if ex.uses %}<ul class="plain compact">{% for u in ex.uses %}<li>{{ u.given_on | ddmmyyyy }} · {% if u.student %}<a href="/students/{{ u.student.id }}">{{ u.student.first_name }}</a>{% else %}{{ u.class_group.organization.name }} · {{ u.class_group.name }}{% endif %}{% if u.material %} · <a href="/materials/{{ u.material.id }}">{{ u.material.title }}</a>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">Δεν έχει δοθεί ακόμη.</p>{% endif %}
+</div>
+<div class="card">
+  <details><summary><strong>Επεξεργασία</strong></summary>
+  <form method="post" action="/exercises/{{ ex.id }}/edit">
+    <div class="grid3">
+      <div><label>Τίτλος</label><input name="title" value="{{ ex.title }}" required></div>
+      <div><label>Κατηγορία</label><input name="subject" list="subjects" value="{{ ex.subject.name if ex.subject else '' }}"></div>
+      <div><label>Θέμα</label><input name="topic" list="topics" value="{{ ex.topic or '' }}"></div>
+      <div><label>Δυσκολία</label><select name="difficulty">{% for k, v in levels.items() %}<option value="{{ k }}" {{ 'selected' if k == ex.difficulty }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Ετικέτες</label><input name="tags" value="{{ ex.tags or '' }}"></div>
+    </div>
+    <label>Εκφώνηση</label><textarea name="body" rows="8" required>{{ ex.body }}</textarea>
+    <label>Λύση</label><textarea name="solution" rows="6">{{ ex.solution or '' }}</textarea>
+    <div class="actions"><button type="submit">Αποθήκευση</button></div>
+  </form>
+  </details>
+</div>
+<form method="post" action="/exercises/{{ ex.id }}/delete"><button class="danger" type="submit" onclick="return confirm('Διαγραφή της άσκησης από την τράπεζα;')">Διαγραφή από την τράπεζα</button></form>
+<datalist id="subjects">{% for s in subjects %}<option value="{{ s.name }}">{% endfor %}</datalist>
+<datalist id="topics">{% for t in topics %}<option value="{{ t }}">{% endfor %}</datalist>
+{% endblock %}

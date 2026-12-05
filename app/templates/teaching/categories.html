@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Τράπεζα ασκήσεων · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("materials", "/exercises") }}
+<h1>Τράπεζα ασκήσεων</h1>
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Αναζήτηση σε όλες τις κατηγορίες">
+  <button type="submit">Αναζήτηση</button>
+</form>
+<div class="cat-grid">
+  {% for c in categories %}
+  <a class="card cat" href="/exercises?subject={{ c.key | urlencode }}">
+    <span class="cat-icon">{{ c.name[:2] }}</span>
+    <strong>{{ c.name }}</strong>
+    <span class="muted">{% if c.count %}{{ c.count }} {{ 'άσκηση' if c.count == 1 else 'ασκήσεις' }} · {{ c.topics }} {{ 'θέμα' if c.topics == 1 else 'θέματα' }}{% else %}κενή{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+<div class="card">
+  <form method="post" action="/exercises/categories" class="grid3">
+    <div><label>Νέα κατηγορία</label><input name="name" required placeholder="π.χ. Microsoft Office"></div>
+    <div><button type="submit">Δημιουργία</button></div>
+  </form>
+</div>
+{% endblock %}

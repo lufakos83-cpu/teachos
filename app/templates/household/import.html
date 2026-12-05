@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Εισαγωγή από Excel · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/sheet") }}
+<h1>Εισαγωγή εξοδολογίου από Excel</h1>
+
+{% if step == 'upload' %}
+{% if done and (done.items or done.transactions) %}
+<div class="card attention">
+  <h2>Υπάρχει ήδη εισαγωγή</h2>
+  <p>Από προηγούμενη εισαγωγή υπάρχουν <strong>{{ done.items }} σταθερά</strong> και <strong>{{ done.transactions }} πληρωμές</strong>. Αν μπερδεύτηκαν, αναίρεσέ την και ξανακάνε εισαγωγή μόνο για τους μήνες που θέλεις.</p>
+  <form method="post" action="/budget/import/undo"><button class="danger" type="submit" onclick="return confirm('Να σβηστούν όλα όσα μπήκαν από το Excel; Όσα πέρασες μέσα από την εφαρμογή μένουν.')">Αναίρεση εισαγωγής</button></form>
+</div>
+{% endif %}
+<details class="card">
+  <summary><strong>Μηδενισμός προσωπικών οικονομικών</strong> <span class="muted small">(για να ξεκινήσεις από την αρχή)</span></summary>
+  <form method="post" action="/budget/reset" style="margin-top:10px">
+    <p class="small">Σβήνει <strong>όλα</strong> τα σταθερά έξοδα και έσοδα και όλες τις κινήσεις του σπιτιού, από το Excel και από την εφαρμογή. Οι κατηγορίες μένουν. Τα μαθήματα, οι μαθητές και οι πληρωμές τους <strong>δεν</strong> επηρεάζονται.</p>
+    <label>Γράψε ΜΗΔΕΝΙΣΜΟΣ για επιβεβαίωση</label><input name="confirm" autocomplete="off" style="max-width:240px">
+    <div class="actions"><button class="danger" type="submit">Μηδενισμός</button></div>
+  </form>
+</details>
+<form method="post" action="/budget/import" enctype="multipart/form-data" class="card">
+  <p><strong>Βήμα 1 από 3.</strong> Ανέβασε το αρχείο με ένα φύλλο ανά μήνα (π.χ. «ΔΕΚΕΜΒΡΙΟΣ 2026») και στήλες «ΠΗΓΗ ΕΣΟΔΟΥ, ΕΣΟΔΟ, ΠΛΗΡΩΜΗ» και «ΠΗΓΗ ΕΞΟΔΟΥ, ΕΞΟΔΟ, ΠΛΗΡΩΜΗ».</p>
+  {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+  <label>Αρχείο .xlsx</label><input type="file" name="file" accept=".xlsx" required>
+  <label>Κωδικός αρχείου (αν έχει)</label><input type="password" name="password" autocomplete="off">
+  <p class="muted small">Το αρχείο ξεκλειδώνει μόνο εδώ, στον υπολογιστή σου. Ο κωδικός δεν αποθηκεύεται. Τίποτα δεν αποθηκεύεται πριν πατήσεις «Επιβεβαίωση» στο τέλος.</p>
+  <div class="actions"><button type="submit">Συνέχεια</button></div>
+</form>
+
+{% elif step == 'months' %}
+<form method="post" action="/budget/import/months" class="card">
+  <input type="hidden" name="token" value="{{ token }}">
+  <p><strong>Βήμα 2 από 3.</strong> Ποιους μήνες να περάσω; Είναι τσεκαρισμένος μόνο ο τρέχων μήνας. Αν θέλεις μόνο αυτόν, απλώς πάτα «Συνέχεια».</p>
+  <div class="month-picks">
+  {% for m in months | reverse %}
+    <label class="inline month-pick"><input type="checkbox" name="months" value="{{ m.key }}" {{ 'checked' if m.key == latest }}>
+      {{ m.sheet }} <span class="muted small">({{ m.incomes | length }} έσοδα, {{ m.expenses | length }} έξοδα)</span></label>
+  {% endfor %}
+  </div>
+  {% if skipped %}<p class="muted small">Αγνοήθηκαν φύλλα που δεν είναι μήνες: {{ skipped | join(', ') }}.</p>{% endif %}
+  <div class="actions"><button type="submit">Συνέχεια</button><a class="btn ghost" href="/budget/import">Άκυρο</a></div>
+</form>
+
+{% else %}
+<form method="post" action="/budget/import/commit" class="card">
+  <input type="hidden" name="token" value="{{ token }}">
+  {% for k in only %}<input type="hidden" name="months" value="{{ k }}">{% endfor %}
+  <p><strong>Βήμα 3 από 3.</strong> Μήνες: {% for m in pv.months %}{{ m.sheet }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  <p class="muted small">Οι γραμμές που αντιστοιχούν σε μαθητές και οργανισμούς υπάρχουν ήδη από τα μαθήματα, γι' αυτό προτείνεται «Μάθημα» ώστε να μη μετρηθούν διπλά. Διόρθωσε ό,τι χρειάζεται.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Πηγή</th><th>Ποσό</th><th>Τι είναι</th><th>Κατηγορία</th></tr></thead>
+    <tbody>{% for n in pv.names %}
+      <tr><td><strong>{{ n.name }}</strong><br><span class="muted small">{{ 'Έσοδο' if n.kind == 'income' else 'Έξοδο' }}{% if n.existing_id %} · υπάρχει ήδη{% endif %}{% if n.variable %} · ποσό που αλλάζει{% endif %}</span></td>
+        <td>{{ n.last_amount | eur }}</td>
+        <td><select name="a:{{ n.key }}">
+          <option value="recurring" {{ 'selected' if n.action == 'recurring' }}>{{ 'Σταθερό έσοδο' if n.kind == 'income' else 'Σταθερό έξοδο' }}</option>
+          {% if n.kind == 'income' %}<option value="teaching" {{ 'selected' if n.action == 'teaching' }}>Μάθημα (το έχει ήδη)</option>{% endif %}
+          <option value="skip">Παράλειψη</option></select></td>
+        <td><select name="c:{{ n.key }}">{% for c in (cats_inc if n.kind == 'income' else cats_exp) %}<option {{ 'selected' if c.name == n.category }}>{{ c.name }}</option>{% endfor %}</select></td></tr>
+    {% endfor %}</tbody></table></div>
+  <div class="actions"><button type="submit">Επιβεβαίωση εισαγωγής</button><a class="btn ghost" href="/budget/import">Άκυρο</a></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% from "schedule/_macros.html" import google_line %}
+{% block title %}Google · TeachOS{% endblock %}
+{% block page %}
+<h1>Σύνδεση με τη Google</h1>
+<div class="card">
+  <h2>Google Calendar</h2>
+  {% if google.connected %}
+    <p>{{ google_line(google) }}</p>
+    <p class="muted small">Ημερολόγιο: {{ google.calendar_id }} · ενημέρωση κάθε 2 λεπτά</p>
+    {% if google.missing %}
+    <div class="flash warn-box">Η σύνδεση είναι από παλιότερη έκδοση και δεν έχει όλες τις άδειες (εγγραφή στο ημερολόγιο, Drive).
+      Τρέξε μία φορά στο PowerShell:<br><code>uv run teachos google-connect</code></div>
+    {% endif %}
+    <form method="post" action="/sync"><input type="hidden" name="back" value="/google">
+      <button type="submit">Ενημέρωση τώρα</button></form>
+  {% else %}
+    <p>Δεν έχει γίνει ακόμη σύνδεση.</p>
+    <pre>uv run teachos google-connect "C:\Users\...\Downloads\client_secret_....json"</pre>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>Backup στο Google Drive</h2>
+  {% if drive.configured %}
+    {% if drive.error %}<p class="bad">{{ drive.error }}</p>{% endif %}
+    <p class="{{ 'bad' if drive.stale else 'ok' }}">{% if drive.last_upload %}Τελευταίο ανέβασμα: {{ drive.last_upload | local }}{% else %}Δεν έχει ανέβει ακόμη{% endif %}</p>
+    <p class="muted small">Κρυπτογραφημένο, στον φάκελο «TeachOS Backups». Ανεβαίνει αυτόματα κάθε βράδυ μετά το τοπικό backup.</p>
+  {% else %}
+    <p>Δεν έχει ρυθμιστεί. Μία φορά, στο PowerShell:</p>
+    <pre>uv run teachos drive-setup</pre>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>Χρήσιμες εντολές</h2>
+  <ul class="plain compact small">
+    <li><code>uv run teachos google-calendars</code> λίστα ημερολογίων</li>
+    <li><code>uv run teachos sync --from 2026-09-01</code> ανάγνωση παλαιότερων μαθημάτων</li>
+    <li><code>uv run teachos drive-backup</code> ανέβασμα backup τώρα</li>
+    <li><code>uv run teachos drive-list</code> τα backup στο Drive</li>
+    <li><code>uv run teachos drive-download &lt;όνομα&gt;</code> κατέβασμα για επαναφορά</li>
+  </ul>
+</div>
+{% endblock %}

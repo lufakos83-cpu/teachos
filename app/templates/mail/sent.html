@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Σταλμένα · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("mail", "/mail/sent") }}
+<h1>Σταλμένα</h1>
+<div class="card">
+  {% for m in rows %}
+  <details class="mail-row">
+    <summary><span>{{ (m.sent_at or m.created_at) | local }} · <strong>{{ m.to_name or m.to_addr }}</strong> · {{ m.subject }}</span>
+      <span class="tag {{ 'ok' if m.status == 'sent' else '' }}">{{ status[m.status] }}</span></summary>
+    <p class="muted small">Προς {{ m.to_addr }}</p>
+    <div class="hw-text">{{ m.body }}</div>
+  </details>
+  {% else %}<p class="muted">Δεν έχει σταλεί τίποτα ακόμη.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Ύλη τμημάτων · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("orgs", "/syllabus") }}
+<h1>Ύλη τμημάτων</h1>
+{% for g, p in rows %}
+<div class="card">
+  <div class="row-between tight">
+    <div><p class="eyebrow" style="margin:0">{{ g.organization.name }}</p><h2 style="margin:0"><a href="/groups/{{ g.id }}/syllabus">{{ g.name }}</a></h2></div>
+    <strong>{% if p.total %}{{ p.pct }}%{% endif %}</strong>
+  </div>
+  {% if p.total %}
+  <div class="progress"><span style="width: {{ p.pct }}%"></span></div>
+  <p class="muted" style="margin:0">{{ p.done }} από {{ p.total }} ενότητες{% if p.behind %} · <span class="bad">{{ p.behind | length }} καθυστερούν</span>{% endif %}{% if p.upcoming %} · επόμενη: {{ p.upcoming[0].topic }}{% endif %}</p>
+  {% else %}<p class="muted" style="margin:0">Δεν έχει οριστεί ύλη. <a href="/groups/{{ g.id }}/syllabus">Πρόσθεσε</a></p>{% endif %}
+</div>
+{% else %}<div class="card"><p class="muted">Δεν υπάρχουν τμήματα.</p></div>{% endfor %}
+{% endblock %}

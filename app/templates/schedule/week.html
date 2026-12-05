@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% from "schedule/_macros.html" import entry_row, google_line %}
+{% block title %}Εβδομάδα · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <h1>{{ monday.day }}/{{ monday.month }} έως {{ sunday.day }}/{{ sunday.month }}</h1>
+  <div class="actions" style="margin:0">
+    <a class="btn ghost" href="/week?start={{ prev }}">‹</a>
+    <a class="btn ghost" href="/week">Τρέχουσα</a>
+    <a class="btn ghost" href="/week?start={{ next }}">›</a>
+  </div>
+</div>
+<div class="card">
+  <div class="stats">
+    <div><span class="big">{{ summary.teaching_minutes | hours }}</span><span class="muted">ώρες διδασκαλίας</span></div>
+    <div><span class="big">{{ summary.value_cents | eur }}</span><span class="muted">αξία</span></div>
+    <div><span class="big">{{ summary.cancelled }}</span><span class="muted">ακυρώσεις</span></div>
+  </div>
+  {% if summary.by_activity %}
+  <ul class="plain compact">{% for name, v in summary.by_activity.items() %}<li>{{ name }}: {{ v | eur }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="small">{{ google_line(google) }} · <a href="/schedule/new">Νέο μάθημα στο ημερολόγιο</a> · <a href="/lessons/new">Μάθημα εκτός ημερολογίου</a></p>
+</div>
+<div class="card week-grid-card">
+  <div class="week-grid">
+    <div class="wg-head"></div>
+    {% for d in days %}<div class="wg-head{{ ' is-today' if d.date == today }}">{{ d.short }}</div>{% endfor %}
+    <div class="wg-times">{% for h in hours %}<span style="top: {{ (loop.index0 / hours | length * 100) | round(2) }}%">{{ '%02d' % h }}:00</span>{% endfor %}</div>
+    {% for d in days %}
+    <div class="wg-day{{ ' is-today' if d.date == today }}">
+      {% for e in d.entries %}
+        {% if e.kind == "lesson" %}{% set l = e.lesson %}
+        <a class="wg-ev st-{{ l.status }}{{ ' review' if l.needs_review }}" href="/lessons/{{ l.id }}"
+           style="top: {{ e.pos.top }}%; height: {{ e.pos.height }}%; --lane: {{ e.lane }}; --lanes: {{ e.lanes }}; --c: {{ l.agreement.activity.color if l.agreement else '#888' }}"
+           title="{{ l.target_name }} {{ e.start.strftime('%H:%M') }} έως {{ e.end.strftime('%H:%M') }}">
+          <strong>{{ l.student.first_name if l.student else l.class_group.name }}</strong>
+          <span>{{ e.start.strftime('%H:%M') }}{% if l.note %} · ✎{% endif %}</span>
+        </a>
+        {% else %}
+        <div class="wg-ev other" style="top: {{ e.pos.top }}%; height: {{ e.pos.height }}%; --lane: {{ e.lane }}; --lanes: {{ e.lanes }}" title="{{ e.event.title }}"><span>{{ e.event.title }}</span></div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="week-list">
+{% for d in days %}
+<div class="card{{ ' today' if d.date == today }}">
+  <h2>{{ d.title }}</h2>
+  {% if d.entries %}<ul class="entries">{% for e in d.entries %}{{ entry_row(e) }}{% endfor %}</ul>
+  {% else %}<p class="muted">Κενό.</p>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

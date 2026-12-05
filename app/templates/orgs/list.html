@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Οργανισμοί · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("orgs", "/orgs") }}
+<h1>Οργανισμοί και τμήματα</h1>
+{% if not orgs %}<div class="card"><p class="muted">Δεν υπάρχουν οργανισμοί. Φόρτωσέ τους με την εντολή <code>teachos setup</code>.</p></div>{% endif %}
+{% for o in orgs %}
+<div class="card">
+  <h2>{{ o.org.name }}</h2>
+  {% set first = o.groups[0] if o.groups else None %}
+  {% if first and first.summary %}
+  <p class="muted">{{ first.summary.rate_text }}{% if first.agreement.pay_day_from %} · πληρωμή {{ first.agreement.pay_day_from }} έως {{ first.agreement.pay_day_to }} του επόμενου μήνα{% endif %}</p>
+  {% endif %}
+  <ul class="groups">
+  {% for g in o.groups %}
+    <li>
+      <div class="row-between tight">
+        <strong>{{ g.group.name }}</strong>
+        {% if g.summary and g.summary.meeting_price_cents %}<span class="nowrap">{{ g.summary.meeting_price_cents | eur }} / συνάντηση</span>{% endif %}
+      </div>
+      <span class="muted">ημερολόγιο: «{{ g.group.calendar_title }}» · {{ g.group.units_per_meeting }} διδ. ώρες ανά συνάντηση · <a href="/groups/{{ g.group.id }}/materials">υλικό</a> · <a href="/groups/{{ g.group.id }}/syllabus">ύλη</a></span>
+      <details><summary>Επεξεργασία</summary>
+        <form method="post" action="/groups/{{ g.group.id }}/edit" class="grid3">
+          <div><label>Όνομα</label><input name="name" value="{{ g.group.name }}" required></div>
+          <div><label>Τίτλος ημερολογίου</label><input name="calendar_title" value="{{ g.group.calendar_title or '' }}"></div>
+          <div><label>Διδ. ώρες ανά συνάντηση</label><input name="units_per_meeting" value="{{ g.group.units_per_meeting }}" inputmode="numeric"></div>
+          <input type="hidden" name="subject" value="{{ g.group.subject.name if g.group.subject else '' }}">
+          <div><button type="submit">Αποθήκευση</button></div>
+        </form>
+      </details>
+    </li>
+  {% endfor %}
+  </ul>
+  <details><summary>Νέο τμήμα</summary>
+    <form method="post" action="/orgs/{{ o.org.id }}/groups" class="grid3">
+      <div><label>Όνομα</label><input name="name" required></div>
+      <div><label>Τίτλος ημερολογίου</label><input name="calendar_title"></div>
+      <div><label>Διδ. ώρες ανά συνάντηση</label><input name="units_per_meeting" value="2" inputmode="numeric"></div>
+      <div><label>Τιμή (κενό = ίδια με τα άλλα)</label><input name="rate" inputmode="decimal"></div>
+      <div><button type="submit">Προσθήκη</button></div>
+    </form>
+  </details>
+</div>
+{% endfor %}
+{% endblock %}

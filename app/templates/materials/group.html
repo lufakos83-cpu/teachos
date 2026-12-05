@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% from "materials/_macros.html" import upload_form, links_list %}
+{% block title %}{{ g.name }} · Υλικό · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <div><p class="eyebrow">{{ g.organization.name }}</p><h1>{{ g.name }}</h1></div>
+  <div class="actions" style="margin:0"><a class="btn" href="/groups/{{ g.id }}/syllabus">Ύλη</a>
+  <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Άνοιγμα Claude</a></div>
+</div>
+<div class="card">
+  <h2>Υλικό τμήματος</h2>
+  {% if links %}{{ links_list(links, '/groups/' ~ g.id ~ '/materials') }}{% else %}<p class="muted">Δεν έχει δοθεί υλικό ακόμη.</p>{% endif %}
+  {{ upload_form(kinds, target='g:' ~ g.id, back='/groups/' ~ g.id ~ '/materials', compact=True) }}
+</div>
+<div class="card">
+  <h2>Τελευταία μαθήματα</h2>
+  {% if recent %}<ul class="plain compact">{% for l in recent %}
+    <li><a href="/lessons/{{ l.id }}">{{ local(l.start_at).strftime('%d/%m') }}</a>{% if l.note and l.note.topic %} · {{ l.note.topic }}{% else %} · <span class="muted">χωρίς σημείωση</span>{% endif %}</li>
+  {% endfor %}</ul>{% else %}<p class="muted">Κανένα ακόμη.</p>{% endif %}
+</div>
+{% endblock %}

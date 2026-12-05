@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Email · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("mail", "/mail") }}
+<h1>Προς αποστολή</h1>
+{% if not cfg.ready %}
+<div class="card warn-card"><p>Η αποστολή δεν έχει ρυθμιστεί ακόμη. <a href="/mail/settings">Ρύθμισε το Gmail</a> (2 λεπτά).</p></div>
+{% endif %}
+{% for m in drafts %}
+<form method="post" action="/mail/{{ m.id }}/save" class="card" id="m{{ m.id }}">
+  <div class="row-between tight">
+    <h2 style="margin:0">{{ m.to_name or m.to_addr }}</h2>
+    <span class="tag {{ 'rd-not_yet' if m.status == 'failed' else '' }}">{{ status[m.status] }}{% if m.rule in rules %} · σύνοψη μαθήματος{% elif m.created_by == 'claude' %} · από το Claude{% endif %}</span>
+  </div>
+  {% if m.error %}<p class="bad small">{{ m.error }}</p>{% endif %}
+  <label>Προς</label><input name="to_addr" value="{{ m.to_addr }}" type="email" required>
+  <label>Θέμα</label><input name="subject" value="{{ m.subject }}" required>
+  <label>Κείμενο</label><textarea name="body" rows="{{ [m.body.count('\n') + 2, 18] | min }}" required>{{ m.body }}</textarea>
+  <label>Συνημμένα</label>
+  <div class="attach-list">
+    {% for a in atts[m.id] %}<span class="chip">📎 {{ a.file_name }} <span class="muted small">{{ [(a.size_bytes / 1024) | round | int, 1] | max }} KB</span>
+      <button class="chip-x" type="submit" formaction="/mail/attachment/{{ a.id }}/remove" formnovalidate title="Αφαίρεση">×</button></span>
+    {% else %}<span class="muted small">Κανένα.</span>{% endfor %}
+    <button class="ghost small-btn" type="button" onclick="document.getElementById('att{{ m.id }}').showModal()">+ Επισύναψη</button>
+  </div>
+  <div class="actions">
+    <button type="submit" name="action" value="send">Αποστολή</button>
+    <button class="ghost" type="submit" name="action" value="save">Αποθήκευση αλλαγών</button>
+    <button class="ghost" type="submit" formaction="/mail/{{ m.id }}/drop" formnovalidate onclick="return confirm('Να μη σταλεί αυτό το email;')">Να μη σταλεί</button>
+    {% if m.lesson_id %}<a class="small" href="/lessons/{{ m.lesson_id }}">το μάθημα</a>{% endif %}
+  </div>
+</form>
+<dialog id="att{{ m.id }}" class="att-dialog">
+  <form method="post" action="/mail/{{ m.id }}/attach" enctype="multipart/form-data">
+    <h2>Επισύναψη</h2>
+    <label>Από τον υπολογιστή ή το κινητό</label>
+    <input type="file" name="files" multiple>
+    <label>Από το Υλικό</label>
+    <select name="material_id" multiple size="8">
+      {% for x in materials %}<option value="{{ x.id }}">{{ x.title }} · {{ x.file_name }}</option>{% endfor %}
+    </select>
+    <p class="muted small">Με Ctrl (ή παρατεταμένο πάτημα στο κινητό) διαλέγεις πολλά. Έως 24 MB συνολικά.</p>
+    <div class="actions"><button type="submit">Προσθήκη</button><button class="ghost" type="button" onclick="this.closest('dialog').close()">Άκυρο</button></div>
+  </form>
+</dialog>
+{% else %}
+<div class="card"><p class="muted">Τίποτα προς αποστολή. Μετά από κάθε μάθημα με σημείωση, η σύνοψη εμφανίζεται εδώ για να την εγκρίνεις.</p></div>
+{% endfor %}
+{% endblock %}

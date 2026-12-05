@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}{{ row.name if row else 'Μάθημα' }} · {{ key | month_name }} · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("finance", "/budget/sheet") }}
+<p class="eyebrow"><a href="/budget/sheet?m={{ key }}">Πίνακας μήνα · {{ key | month_name }}</a></p>
+<h1>{{ row.name if row else 'Μαθήματα' }}</h1>
+{% if row %}
+<div class="kpis">
+  <div class="kpi k3"><span class="kpi-label">Αναμενόμενο</span><span class="kpi-val">{{ row.expected_cents | eur }}</span><span class="kpi-sub">{{ row.note or 'μαθήματα του μήνα' }}</span></div>
+  <div class="kpi k1"><span class="kpi-label">Μπήκαν</span><span class="kpi-val">{{ row.paid_cents | eur }}</span><span class="kpi-sub">μέσα στον μήνα</span></div>
+  <div class="kpi k4"><span class="kpi-label">Υπόλοιπο</span><span class="kpi-val">{{ [row.expected_cents - row.paid_cents, 0] | max | eur }}</span></div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="row-between tight"><h2 style="margin:0">Πληρωμές του μήνα</h2>{% if new_url %}<a class="btn" href="{{ new_url }}">Νέα πληρωμή</a>{% endif %}</div>
+  <ul class="plain">{% for p in payments %}
+    <li class="pay-row"><span>{{ p.paid_on | ddmmyyyy }}{% if p.period %} <span class="muted small">για {{ p.period | month_name | lower }}</span>{% endif %}{% if p.notes %}<br><span class="muted small">{{ p.notes }}</span>{% endif %}</span><strong>{{ p.amount_cents | eur }}</strong></li>
+  {% else %}<li class="muted">Καμία πληρωμή μέσα στον μήνα.</li>{% endfor %}</ul>
+  <p class="muted small">Οι πληρωμές μαθημάτων διορθώνονται ή ακυρώνονται από <a href="/finance/payments">Μαθήματα → Πληρωμές</a>. Το αναμενόμενο βγαίνει από τα μαθήματα του Calendar.</p>
+</div>
+{% endblock %}

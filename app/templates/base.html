@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="el" data-theme="{{ theme or 'vivid' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ {'night': '#0b1220', 'vivid': '#5b5bd6'}.get(theme, '#2f6f5e') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/static/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>{% block title %}TeachOS{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
+</head>
+<body>
+  {% block header %}{% endblock %}
+  <main>{% block content %}{% endblock %}</main>
+  <script>
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

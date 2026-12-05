@@ -1,0 +1,34 @@
+{% macro upload_form(kinds, target="", lesson_id="", back="/materials", default_kind="notes", compact=False) %}
+<form method="post" action="/materials/upload" enctype="multipart/form-data" class="upload{{ ' compact' if compact }}">
+  <input type="hidden" name="target" value="{{ target }}">
+  <input type="hidden" name="lesson_id" value="{{ lesson_id }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <label class="dropzone">
+    <input type="file" name="files" multiple required>
+    <span>Διάλεξε αρχεία ή σύρε τα εδώ</span>
+  </label>
+  <div class="grid3">
+    <div><label>Είδος</label><select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if k == default_kind }}>{{ v }}</option>{% endfor %}</select></div>
+    {% if not compact %}
+    <div><label>Μάθημα (π.χ. Python)</label><input name="subject" list="subjects"></div>
+    <div><label>Ετικέτες</label><input name="tags" placeholder="π.χ. λεξικά, PCEP"></div>
+    {% endif %}
+    <div><button type="submit">Ανέβασμα</button></div>
+  </div>
+</form>
+{% endmacro %}
+
+{% macro file_icon(m) %}<span class="fileicon ext-{{ m.extension }}">{{ (m.extension or '?')[:4] }}</span>{% endmacro %}
+
+{% macro links_list(links, back, show_target=False) %}
+<ul class="plain files">
+{% for l in links %}
+  <li class="pay-row">
+    <span><a href="/materials/{{ l.material.id }}">{{ file_icon(l.material) }} <strong>{{ l.material.title }}</strong></a><br>
+      <span class="muted small">{{ l.material.kind_label }}{% if l.given_on %} · {{ l.given_on | ddmmyyyy }}{% endif %}{% if show_target %} · {{ l.target_name }}{% endif %}{% if l.note %} · {{ l.note }}{% endif %}</span></span>
+    <span class="nowrap"><a class="btn ghost small-btn" href="/materials/{{ l.material.id }}/file" target="_blank">Άνοιγμα</a>
+      <form method="post" action="/materials/links/{{ l.id }}/delete" style="display:inline"><input type="hidden" name="back" value="{{ back }}"><button class="iconbtn" type="submit" title="Αφαίρεση σύνδεσης">×</button></form></span>
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}

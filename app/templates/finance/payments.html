@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}Πληρωμές · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <h1>Πληρωμές: {{ label }}</h1>
+  <div class="actions" style="margin:0">
+    <a class="btn ghost" href="/finance/payments?month={{ prev }}">‹</a>
+    <a class="btn ghost" href="/finance/payments?month={{ next }}">›</a>
+  </div>
+</div>
+<div class="card">
+  <p><strong>Σύνολο: {{ total | eur }}</strong></p>
+  {% if payments %}
+  <ul class="plain">
+  {% for p in payments %}
+    <li class="pay-row {{ 'voided' if p.voided_at }}">
+      <span>{{ p.paid_on | ddmmyyyy }} · <strong>{{ p.payer_name }}</strong>
+        <br><span class="muted small">{{ p.kind_label }} · {{ p.method_label }}{% if p.period %} · για {{ p.period }}{% endif %}{% if p.minutes_purchased %} · {{ p.minutes_purchased | hours }} ώρες{% endif %}{% if p.notes %} · {{ p.notes }}{% endif %}{% if p.voided_at %} · ακυρώθηκε: {{ p.void_reason }}{% endif %}</span></span>
+      <span class="nowrap"><strong>{{ p.amount_cents | eur }}</strong>
+        {% if not p.voided_at %}
+        <details class="inline-details"><summary>Ακύρωση</summary>
+          <form method="post" action="/payments/{{ p.id }}/void">
+            <input type="hidden" name="back" value="/finance/payments?month={{ key }}">
+            <input name="reason" placeholder="Γιατί; π.χ. λάθος ποσό" required>
+            <button class="ghost" type="submit">Ακύρωση πληρωμής</button>
+          </form>
+        </details>{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Καμία πληρωμή αυτόν τον μήνα.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Εγκατάσταση στο κινητό · TeachOS{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:24px auto">
+  <h1>Το TeachOS στο κινητό</h1>
+  {% if not ready %}
+    <p>Το HTTPS δεν έχει ρυθμιστεί ακόμη. Στον υπολογιστή τρέξε <code>uv run teachos https-setup</code>.</p>
+  {% elif secure %}
+    <p class="ok"><strong>Η σύνδεση είναι ασφαλής.</strong></p>
+    <ol>
+      <li>Πάτα το μενού του Chrome (⋮ πάνω δεξιά).</li>
+      <li>Πάτα <strong>«Προσθήκη στην αρχική οθόνη»</strong> ή <strong>«Εγκατάσταση εφαρμογής»</strong>.</li>
+      <li>Επιβεβαίωσε. Το TeachOS εμφανίζεται με δικό του εικονίδιο και ανοίγει σε πλήρη οθόνη.</li>
+    </ol>
+    <a class="btn" href="/">Συνέχεια στην εφαρμογή</a>
+  {% else %}
+    <h2>1. Κατέβασε το πιστοποιητικό</h2>
+    <p><a class="btn" href="/ca.crt">Λήψη teachos-ca.crt</a></p>
+    <p class="muted small">Αποτύπωμα για έλεγχο: <code>{{ fingerprint }}</code> (πρέπει να είναι ίδιο με αυτό που έγραψε ο υπολογιστής).</p>
+    <h2>2. Εγκατάστασέ το (Samsung)</h2>
+    <ol class="small">
+      <li><strong>Ρυθμίσεις → Ασφάλεια και απόρρητο → Περισσότερες ρυθμίσεις ασφαλείας</strong></li>
+      <li><strong>Εγκατάσταση από αποθ. χώρο συσκευής</strong> (ή «Εγκατάσταση πιστοποιητικών») → <strong>Πιστοποιητικό CA</strong></li>
+      <li>Στην προειδοποίηση πάτα <strong>Εγκατάσταση παρόλα αυτά</strong>, βάλε το PIN σου και διάλεξε το <code>teachos-ca.crt</code> από τις Λήψεις.</li>
+    </ol>
+    <p class="muted small">Το πιστοποιητικό μπορεί να επικυρώσει <strong>μόνο</strong> διευθύνσεις του σπιτιού σου (192.168.x.x κ.λπ.). Δεν επηρεάζει την ασφάλεια σε άλλες σελίδες, π.χ. τράπεζες.</p>
+    <h2>3. Άνοιξε την ασφαλή διεύθυνση</h2>
+    <p><a class="btn" href="{{ https_url }}install">{{ https_url }}</a></p>
+    <p class="muted small">Αν ο Chrome δείξει ακόμα προειδοποίηση, κλείσε τελείως τον Chrome και άνοιξέ τον ξανά.</p>
+  {% endif %}
+</div>
+{% endblock %}

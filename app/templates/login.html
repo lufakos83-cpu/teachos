@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Σύνδεση · TeachOS{% endblock %}
+{% block content %}
+<div class="card login">
+  <h2>TeachOS</h2>
+  <p class="muted">Σύνδεση διαχειριστή</p>
+  <form method="post" action="/login">
+    <label for="username">Όνομα χρήστη</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Κωδικός</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <p><button type="submit">Σύνδεση</button></p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </form>
+  <p class="small"><a href="/install">Εγκατάσταση στο κινητό</a></p>
+</div>
+{% endblock %}

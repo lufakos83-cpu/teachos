@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}Ρυθμίσεις email · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("mail", "/mail/settings") }}
+<h1>Ρυθμίσεις email</h1>
+<div class="two-col">
+<form method="post" action="/mail/settings" class="card">
+  <h2>Gmail</h2>
+  <label>Το email σου</label><input name="address" type="email" required value="{{ cfg.address or 'you@example.com' }}">
+  <label>Όνομα αποστολέα</label><input name="from_name" value="{{ cfg.from_name }}">
+  <label>Κωδικός εφαρμογής Google {% if has_password %}<span class="tag ok">αποθηκευμένος</span>{% endif %}</label>
+  <input name="password" type="password" autocomplete="off" placeholder="{{ 'άφησέ το κενό για να μείνει ο ίδιος' if has_password else 'xxxx xxxx xxxx xxxx' }}">
+  <p class="muted small">Δεν είναι ο κωδικός του Gmail. Τον φτιάχνεις στο myaccount.google.com/apppasswords. Φυλάγεται στη διαχείριση διαπιστευτηρίων των Windows, όχι στη βάση.</p>
+  <label>Υπογραφή</label><textarea name="signature" rows="3">{{ cfg.signature }}</textarea>
+  <h2 style="margin-top:18px">Αυτόματα email</h2>
+  {% for r, label in rules.items() %}
+  <label>{{ label }}</label>
+  <select name="mode_{{ r }}">{% for m, ml in modes.items() %}<option value="{{ m }}" {{ 'selected' if cfg.modes[r] == m }}>{{ ml }}</option>{% endfor %}</select>
+  {% endfor %}
+  <p class="muted small">«Με έγκριση»: το email ετοιμάζεται και περιμένει στα «Προς αποστολή». «Αυτόματα»: φεύγει μόνο του (εκτός ήσυχων ωρών). Για ανήλικους πηγαίνει πάντα στον κηδεμόνα.</p>
+  <label class="inline"><input type="checkbox" name="push" value="1" {{ 'checked' if cfg.push }}> Ειδοποίηση στο κινητό όταν υπάρχει email προς έγκριση</label>
+  <h2 style="margin-top:18px">Claude</h2>
+  <label class="inline"><input type="checkbox" name="claude_send" value="1" {{ 'checked' if claude_send }}> Το Claude στέλνει απευθείας όταν του το ζητάω ρητά</label>
+  <p class="muted small">Χωρίς αυτό, ό,τι γράφει το Claude μένει στα «Προς αποστολή» και σου έρχεται ειδοποίηση για έγκριση. Το Claude δεν βλέπει ποτέ τα email μαθητών και κηδεμόνων.</p>
+  <div class="actions"><button type="submit">Αποθήκευση</button>
+    {% if cfg.ready %}<button class="ghost" type="submit" formaction="/mail/test" formnovalidate>Δοκιμαστικό email σε μένα</button>{% endif %}
+    {% if has_password %}<button class="ghost" type="submit" formaction="/mail/settings/forget" formnovalidate onclick="return confirm('Να σβηστεί ο κωδικός;')">Σβήσιμο κωδικού</button>{% endif %}
+  </div>
+</form>
+
+<div class="card" id="contacts">
+  <h2>Προσωπικές επαφές</h2>
+  <p class="muted small">Όσοι δεν είναι μαθητές ή κηδεμόνες (π.χ. η γυναίκα σου, ο λογιστής). Τα email μαθητών και κηδεμόνων μπαίνουν στην καρτέλα του μαθητή.</p>
+  {% for c in contacts %}
+  <div class="pay-row"><span><strong>{{ c.name }}</strong>{% if c.relation %} <span class="muted">({{ c.relation }})</span>{% endif %}<br><span class="muted small">{{ c.email }}</span></span>
+    <span><a class="small" href="/mail/new?to=c:{{ c.id }}">email</a> · <a class="small" href="/mail/settings?edit={{ c.id }}#contacts">αλλαγή</a>
+    <form method="post" action="/mail/contacts/{{ c.id }}/archive" style="display:inline"><button class="ghost small-btn" type="submit" onclick="return confirm('Αφαίρεση επαφής;')">×</button></form></span></div>
+  {% else %}<p class="muted">Καμία επαφή ακόμη.</p>{% endfor %}
+  <form method="post" action="/mail/contacts" style="margin-top:12px">
+    <input type="hidden" name="id" value="{{ editing.id if editing else '' }}">
+    <div class="grid3">
+      <div><label>Όνομα</label><input name="name" required value="{{ editing.name if editing else '' }}"></div>
+      <div><label>Email</label><input name="email" type="email" required value="{{ editing.email if editing else '' }}"></div>
+      <div><label>Σχέση</label><input name="relation" placeholder="π.χ. σύζυγος" value="{{ editing.relation or '' if editing else '' }}"></div>
+    </div>
+    <div class="actions"><button type="submit">{{ 'Αποθήκευση' if editing else 'Προσθήκη επαφής' }}</button></div>
+  </form>
+</div>
+</div>
+{% endblock %}

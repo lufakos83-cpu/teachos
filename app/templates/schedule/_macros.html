@@ -1,0 +1,39 @@
+{% macro entry_row(e, due={}) %}
+{% if e.kind == "lesson" %}
+  {% set l = e.lesson %}
+  <li class="entry st-{{ l.status }}{{ ' review' if l.needs_review }}" style="--c: {{ l.agreement.activity.color if l.agreement else 'transparent' }}">
+    <span class="time">{{ e.start.strftime('%H:%M') }}<br><span class="muted">{{ e.end.strftime('%H:%M') }}</span></span>
+    <span class="what">
+      <a href="/lessons/{{ l.id }}"><strong>{{ l.target_name }}</strong></a>
+      {% if l.status != "scheduled" %}<span class="tag {{ 'ok' if l.status == 'done' }}">{{ l.status_label }}</span>{% endif %}
+      {% if l.needs_review %}<span class="tag warn">θέλει απάντηση</span>{% endif %}
+      {% if l.makeup_for_id %}<span class="tag">αναπλήρωση</span>{% endif %}
+      {% if l.note %}<span class="tag" title="{{ l.note.topic or '' }}">✎ σημείωση</span>{% endif %}
+      {% if not l.agreement_id %}<span class="tag warn">χωρίς συμφωνία</span>{% endif %}
+      {% set d = due.get(l.id) %}{% if d %}<a class="tag pay" href="/payments/new?agreement={{ l.agreement_id }}">πληρωμή {{ d | eur }}</a>{% endif %}
+    </span>
+    <span class="amount">{{ e.value | eur if e.value else "" }}</span>
+  </li>
+{% else %}
+  <li class="entry other">
+    <span class="time">{{ e.start.strftime('%H:%M') }}{% if e.end %}<br><span class="muted">{{ e.end.strftime('%H:%M') }}</span>{% endif %}</span>
+    <span class="what">{{ e.event.title }}
+      {% if e.kind == "unmatched" %}<a class="tag warn" href="/calendar/titles">άγνωστος τίτλος</a>{% endif %}</span>
+    <span class="amount"></span>
+  </li>
+{% endif %}
+{% endmacro %}
+
+{% macro google_line(g) %}
+  {% if not g.connected %}
+    <a href="/google">Σύνδεση με το Google Calendar</a>
+  {% elif g.missing %}
+    <a href="/google" class="warn">Η σύνδεση με τη Google χρειάζεται ανανέωση</a>
+  {% elif g.error %}
+    <span class="bad">{{ g.error }}</span>
+  {% elif g.last_sync %}
+    <span class="muted">Ημερολόγιο: ενημερώθηκε {{ g.last_sync | utclocal }}</span>
+  {% else %}
+    <span class="muted">Ημερολόγιο: αναμονή πρώτου συγχρονισμού</span>
+  {% endif %}
+{% endmacro %}

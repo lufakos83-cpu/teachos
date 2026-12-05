@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% from "materials/_macros.html" import upload_form, file_icon %}
+{% block title %}Υλικό · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("materials", "/materials") }}
+<h1>Υλικό</h1>
+<div class="card">
+  <h2>Νέα αρχεία</h2>
+  {{ upload_form(kinds) }}
+  <datalist id="subjects">{% for s in subjects %}<option value="{{ s.name }}">{% endfor %}</datalist>
+  <p class="muted small">Το ίδιο αρχείο δεν αποθηκεύεται δύο φορές. Αρχεία έως 50 MB. Μένουν στον υπολογιστή σου και μπαίνουν κρυπτογραφημένα στο backup του Drive.</p>
+</div>
+<form method="get" class="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Αναζήτηση σε τίτλους, ετικέτες, ονόματα αρχείων">
+  <select name="kind" style="width:auto"><option value="">Όλα</option>{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ v }}</option>{% endfor %}</select>
+  <label class="inline"><input type="checkbox" name="archived" value="1" {{ 'checked' if archived }}> και αρχειοθετημένα</label>
+  <button type="submit">Αναζήτηση</button>
+</form>
+<div class="card">
+  {% if items %}
+  <ul class="plain files">
+  {% for m in items %}
+    <li class="pay-row {{ 'archived' if m.archived_at }}">
+      <span><a href="/materials/{{ m.id }}">{{ file_icon(m) }} <strong>{{ m.title }}</strong></a><br>
+        <span class="muted small">{{ m.kind_label }}{% if m.subject %} · {{ m.subject.name }}{% endif %}{% if m.tags %} · {{ m.tags }}{% endif %} · {{ m.links | length }} {{ 'ανάθεση' if m.links | length == 1 else 'αναθέσεις' }}</span></span>
+      <span class="nowrap muted small">{{ m.created_at | local }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Δεν βρέθηκε υλικό.</p>{% endif %}
+</div>
+{% endblock %}

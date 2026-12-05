@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block title %}Άγνωστοι τίτλοι · TeachOS{% endblock %}
+{% block page %}
+<h1>Τίτλοι που δεν αναγνωρίζω</h1>
+<p class="muted">Πες μου σε ποιον αντιστοιχεί κάθε τίτλος του ημερολογίου ή αν δεν είναι μάθημα. Θα το θυμάμαι για όλα τα επόμενα γεγονότα με τον ίδιο τίτλο.</p>
+{% if not titles %}<div class="card"><p class="ok">Όλοι οι τίτλοι αναγνωρίζονται.</p></div>{% endif %}
+{% for t in titles %}
+<div class="card">
+  <h2>«{{ t.title }}»</h2>
+  <p class="muted">{{ t.count }} φορές{% if t.next %}, π.χ. {{ local(t.next).strftime('%d/%m %H:%M') }}{% endif %}</p>
+  <form method="post" class="grid3">
+    <input type="hidden" name="title" value="{{ t.title }}">
+    <div><select name="target" required>
+      <option value="">Διάλεξε</option>
+      <option value="ignore">Δεν είναι μάθημα (αγνόησέ το)</option>
+      <optgroup label="Μαθητές">{% for st in targets.students %}<option value="s:{{ st.id }}">{{ st.full_name }}</option>{% endfor %}</optgroup>
+      <optgroup label="Τμήματα">{% for g in targets.groups %}<option value="g:{{ g.id }}">{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup>
+    </select></div>
+    <div><button type="submit">Αποθήκευση</button></div>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

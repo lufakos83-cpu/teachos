@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+{% from "_tabs.html" import tabs %}
+{% block title %}{{ category or 'Αναζήτηση' }} · Τράπεζα ασκήσεων · TeachOS{% endblock %}
+{% block page %}
+{{ tabs("materials", "/exercises") }}
+<p class="eyebrow"><a href="/exercises">Τράπεζα ασκήσεων</a></p>
+<h1>{{ category or 'Αποτελέσματα αναζήτησης' }}</h1>
+<form method="get" class="search">
+  <input type="hidden" name="subject" value="{{ subject }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Αναζήτηση{% if category %} στην κατηγορία{% endif %}">
+  <select name="difficulty" style="max-width:130px"><option value="">Κάθε δυσκολία</option>{% for k, v in levels.items() %}<option value="{{ k }}" {{ 'selected' if difficulty == k|string }}>{{ v }}</option>{% endfor %}</select>
+  <select name="fresh" style="max-width:220px"><option value="">Δόθηκαν ή όχι</option>
+    <optgroup label="Όχι ακόμη σε μαθητή">{% for st in students %}<option value="s:{{ st.id }}" {{ 'selected' if fresh == 's:' ~ st.id }}>{{ st.first_name }}</option>{% endfor %}</optgroup>
+    <optgroup label="Όχι ακόμη σε τμήμα">{% for g in groups %}<option value="g:{{ g.id }}" {{ 'selected' if fresh == 'g:' ~ g.id }}>{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup>
+  </select>
+  <button type="submit">Φίλτρο</button>
+</form>
+
+<form method="post" action="/exercises/bulk" class="card">
+  <input type="hidden" name="back" value="{{ request.url.path }}?{{ request.url.query }}">
+  <div class="row-between tight"><h2 style="margin:0">{{ items | length }} ασκήσεις</h2>
+    <span class="muted">τσέκαρε για διαγώνισμα, μετακίνηση ή διαγραφή</span></div>
+  {% for topic_name, exs in grouped %}
+  <details class="topic" {{ 'open' if grouped | length == 1 or q }}>
+    <summary><strong>{{ topic_name }}</strong> <span class="muted">({{ exs | length }})</span></summary>
+    {% for ex in exs %}
+    <div class="ex-row">
+      <input type="checkbox" name="ids" value="{{ ex.id }}" aria-label="Επιλογή">
+      <div>
+        <a href="/exercises/{{ ex.id }}"><strong>{{ ex.title }}</strong></a>
+        <span class="tag">{{ ex.difficulty_label }}</span>
+        {% if not category and ex.subject %}<span class="muted">{{ ex.subject.name }}</span>{% endif %}
+        {% if ex.uses %}<span class="muted small">δόθηκε {{ ex.uses | length }} φορές</span>{% endif %}
+        <details class="inline-details"><summary class="small">εκφώνηση</summary><div class="ex-body">{{ ex.body }}</div></details>
+      </div>
+    </div>
+    {% endfor %}
+  </details>
+  {% else %}<p class="muted">Καμία άσκηση εδώ ακόμη. Πρόσθεσε παρακάτω ή ζήτα από το Claude: «βάλε στην τράπεζα {{ category or 'Python' }} 10 ασκήσεις για ...».</p>{% endfor %}
+  {% if items %}
+  <details class="bulk" open><summary><strong>Διαγώνισμα από τις επιλεγμένες</strong></summary>
+  <div class="grid3">
+    <div><label>Τίτλος</label><input name="title" placeholder="π.χ. Διαγώνισμα PCAP: συναρτήσεις"></div>
+    <div><label>Για</label><select name="target"><option value="">Διάλεξε</option>
+      <optgroup label="Μαθητές">{% for st in students %}<option value="s:{{ st.id }}" {{ 'selected' if fresh == 's:' ~ st.id }}>{{ st.first_name }}</option>{% endfor %}</optgroup>
+      <optgroup label="Τμήματα">{% for g in groups %}<option value="g:{{ g.id }}" {{ 'selected' if fresh == 'g:' ~ g.id }}>{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup></select></div>
+    <div><label>Λύσεις</label><select name="layout"><option value="single">στο τέλος του ίδιου αρχείου</option><option value="separate">σε χωριστό αρχείο</option></select></div>
+  </div>
+  <label class="inline"><input type="checkbox" name="solutions" value="1" checked> με λύσεις</label>
+  <label>Οδηγίες στην αρχή (προαιρετικά)</label><textarea name="intro" rows="2" placeholder="π.χ. Διάρκεια 45 λεπτά. Κάθε άσκηση 10 μονάδες."></textarea>
+  <div class="actions"><button type="submit" name="action" value="test">Δημιουργία διαγωνίσματος (Word)</button></div>
+  </details>
+  <details class="bulk"><summary><strong>Μετακίνηση ή διαγραφή των επιλεγμένων</strong></summary>
+  <div class="grid3">
+    <div><label>Σε κατηγορία</label><input name="move_subject" list="subjects" placeholder="π.χ. SQL"></div>
+    <div><label>Θέμα (προαιρετικά)</label><input name="move_topic" placeholder="ίδιο θέμα αν μείνει κενό"></div>
+    <div><button class="ghost" type="submit" name="action" value="move">Μετακίνηση</button></div>
+  </div>
+  <div class="actions"><button class="danger" type="submit" name="action" value="delete" onclick="return confirm('Διαγραφή των επιλεγμένων ασκήσεων από την τράπεζα;')">Διαγραφή επιλεγμένων</button></div>
+  </details>
+  {% endif %}
+</form>
+
+<div class="card">
+  <details><summary><strong>Νέα άσκηση{% if category %} στην κατηγορία {{ category }}{% endif %}</strong></summary>
+  <form method="post" action="/exercises/new">
+    <div class="grid3">
+      <div><label>Τίτλος</label><input name="title" required></div>
+      <div><label>Κατηγορία</label><input name="subject" list="subjects" value="{{ subject if subject != '-' else '' }}" placeholder="Python"></div>
+      <div><label>Θέμα</label><input name="topic" list="topics" placeholder="π.χ. Λεξικά"></div>
+      <div><label>Δυσκολία</label><select name="difficulty">{% for k, v in levels.items() %}<option value="{{ k }}" {{ 'selected' if k == 2 }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Ετικέτες</label><input name="tags" placeholder="pcap, συναρτήσεις"></div>
+    </div>
+    <label>Εκφώνηση</label><textarea name="body" rows="6" required></textarea>
+    <label>Λύση</label><textarea name="solution" rows="5"></textarea>
+    <div class="actions"><button type="submit">Αποθήκευση</button></div>
+  </form>
+  </details>
+</div>
+<datalist id="subjects">{% for s in subjects %}<option value="{{ s.name }}">{% endfor %}</datalist>
+<datalist id="topics">{% for t in topics %}<option value="{{ t }}">{% endfor %}</datalist>
+{% endblock %}

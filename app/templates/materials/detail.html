@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% from "materials/_macros.html" import file_icon, links_list %}
+{% block title %}{{ m.title }} · TeachOS{% endblock %}
+{% block page %}
+<div class="row-between">
+  <h1>{{ file_icon(m) }} {{ m.title }}{% if m.archived_at %} <span class="tag">αρχείο</span>{% endif %}</h1>
+  <div class="actions" style="margin:0">
+    {% if inline %}<a class="btn ghost" href="/materials/{{ m.id }}/file" target="_blank">Άνοιγμα</a>{% endif %}
+    <a class="btn" href="/materials/{{ m.id }}/file?download=1">Λήψη</a>
+    <form method="post" action="/materials/share" style="margin:0;display:inline"><input type="hidden" name="ids" value="{{ m.id }}"><input type="hidden" name="back" value="/materials/{{ m.id }}"><button class="ghost" type="submit">Λήψη σε άλλον υπολογιστή</button></form>
+  </div>
+</div>
+<p class="muted small">{{ m.file_name }} · {{ (m.size_bytes / 1024) | round | int }} KB · ανέβηκε {{ m.created_at | local }}</p>
+
+<div class="card">
+  <h2>Σε ποιους δόθηκε</h2>
+  {% if m.links %}{{ links_list(m.links, '/materials/' ~ m.id, show_target=True) }}{% else %}<p class="muted">Σε κανέναν ακόμη.</p>{% endif %}
+  <form method="post" action="/materials/{{ m.id }}/link" class="grid3">
+    <div><label>Δόθηκε σε</label>
+      <select name="target" required><option value="">Διάλεξε</option>
+        <optgroup label="Μαθητές">{% for st in targets.students %}<option value="s:{{ st.id }}">{{ st.full_name }}</option>{% endfor %}</optgroup>
+        <optgroup label="Τμήματα">{% for g in targets.groups %}<option value="g:{{ g.id }}">{{ g.organization.name }} · {{ g.name }}</option>{% endfor %}</optgroup>
+      </select></div>
+    <div><label>Ημερομηνία</label><input type="date" name="given_on" value="{{ today }}"></div>
+    <div><button type="submit">Ανάθεση</button></div>
+  </form>
+</div>
+
+<details class="card">
+  <summary><strong>Στοιχεία</strong></summary>
+  <form method="post" action="/materials/{{ m.id }}/edit">
+    <label>Τίτλος</label><input name="title" value="{{ m.title }}" required>
+    <div class="grid3">
+      <div><label>Είδος</label><select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if m.kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Μάθημα</label><input name="subject" value="{{ m.subject.name if m.subject else '' }}"></div>
+      <div><label>Ετικέτες</label><input name="tags" value="{{ m.tags or '' }}"></div>
+    </div>
+    <label>Σημειώσεις</label><textarea name="notes" rows="2">{{ m.notes or '' }}</textarea>
+    <div class="actions"><button type="submit">Αποθήκευση</button></div>
+  </form>
+</details>
+
+<form method="post" action="/materials/{{ m.id }}/archive">
+  <button class="ghost" type="submit">{{ "Επαναφορά από το αρχείο" if m.archived_at else "Αρχειοθέτηση" }}</button>
+</form>
+{% endblock %}
